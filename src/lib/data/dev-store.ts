@@ -200,6 +200,45 @@ export function updateDevAppointmentStatus(params: {
   return true;
 }
 
+export function collectDevDebt(params: {
+  kind: "appointment" | "entry";
+  id: string;
+  payment_method: "cash" | "card" | "transfer";
+  amount: number;
+  collected_date: string;
+  previous_date?: string;
+}): boolean {
+  if (params.kind === "appointment") {
+    const items = ensureStore();
+    const idx = items.findIndex((a) => a.id === params.id);
+    if (idx === -1) return false;
+    items[idx] = {
+      ...items[idx],
+      payment_method: params.payment_method,
+      final_price: params.amount,
+      appointment_date: params.collected_date,
+      admin_note: params.previous_date
+        ? `Borç tahsil edildi (önceki tarih: ${params.previous_date})`
+        : "Borç tahsil edildi",
+      updated_at: new Date().toISOString(),
+    };
+    writeStore(items);
+    return true;
+  }
+
+  const entries = ensureKasaStore();
+  const idx = entries.findIndex((e) => e.id === params.id);
+  if (idx === -1) return false;
+  entries[idx] = {
+    ...entries[idx],
+    payment_method: params.payment_method,
+    amount: params.amount,
+    entry_date: params.collected_date,
+  };
+  writeKasaStore(entries);
+  return true;
+}
+
 export function getDevReelUrls(): string[] {
   try {
     if (!fs.existsSync(REELS_FILE)) return [];

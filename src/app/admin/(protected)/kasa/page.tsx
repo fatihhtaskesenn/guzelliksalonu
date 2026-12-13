@@ -32,8 +32,12 @@ export default async function AdminKasaPage() {
     let kasaQuery = supabase.from("kasa_entries").select("*");
 
     if (session.panelRole === "kasa") {
-      apptsQuery = apptsQuery.eq("appointment_date", todayStr);
-      kasaQuery = kasaQuery.eq("entry_date", todayStr);
+      apptsQuery = apptsQuery.or(
+        `appointment_date.eq.${todayStr},payment_method.eq.debt`
+      );
+      kasaQuery = kasaQuery.or(
+        `entry_date.eq.${todayStr},payment_method.eq.debt`
+      );
     }
 
     const [apptsRes, barbersRes, kasaRes] = await Promise.all([

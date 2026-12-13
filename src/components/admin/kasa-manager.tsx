@@ -28,6 +28,7 @@ import type {
   PaymentMethod,
 } from "@/types/database";
 import {
+  collectDebtAction,
   createKasaEntryAction,
   deleteKasaEntryAction,
   updateAppointmentStatusAction,
@@ -111,14 +112,31 @@ export function KasaManager({
   const [collectPrice, setCollectPrice] = useState("");
   const [collecting, setCollecting] = useState(false);
 
+  // Kasa Terminal: Borç Tahsil Et modal
+  const [debtModalOpen, setDebtModalOpen] = useState(false);
+  const [debtSearch, setDebtSearch] = useState("");
+  const [activeDebtItem, setActiveDebtItem] = useState<{
+    kind: "appointment" | "entry";
+    id: string;
+    customerName: string;
+    subtitle: string;
+    barberName: string;
+    date: string;
+    amount: number;
+  } | null>(null);
+  const [debtCollectPrice, setDebtCollectPrice] = useState("");
+  const [collectingDebt, setCollectingDebt] = useState(false);
+
   useEffect(() => {
     if (!isKasa) return;
     const timer = setInterval(() => {
-      if (document.hidden || collectTarget || showAddForm) return;
+      if (document.hidden || collectTarget || showAddForm || debtModalOpen) {
+        return;
+      }
       router.refresh();
     }, 25000);
     return () => clearInterval(timer);
-  }, [isKasa, router, collectTarget, showAddForm]);
+  }, [isKasa, router, collectTarget, showAddForm, debtModalOpen]);
 
   const openCollectModal = (appt: Appointment) => {
     setCollectTarget(appt);
@@ -222,22 +240,28 @@ export function KasaManager({
 
     for (const appt of completedAppointments) {
       const price = Number(appt.final_price ?? appt.service?.price ?? 0);
-      appointmentIncome += price;
       const pm = appt.payment_method ?? "cash";
+      if (pm === "debt") {
+        debtTotal += price;
+        continue;
+      }
+      appointmentIncome += price;
       if (pm === "cash") cashTotal += price;
       else if (pm === "card") cardTotal += price;
       else if (pm === "transfer") transferTotal += price;
-      else debtTotal += price;
     }
 
     for (const entry of filteredEntries) {
       const val = Number(entry.amount);
       if (entry.type === "income") {
+        if (entry.payment_method === "debt") {
+          debtTotal += val;
+          continue;
+        }
         manualIncome += val;
         if (entry.payment_method === "cash") cashTotal += val;
         else if (entry.payment_method === "card") cardTotal += val;
         else if (entry.payment_method === "transfer") transferTotal += val;
-        else debtTotal += val;
       } else if (isManager) {
         totalExpense += val;
         if (entry.payment_method === "cash") cashTotal -= val;
@@ -298,6 +322,7 @@ export function KasaManager({
     }
 
     for (const appt of completedAppointments) {
+      if (appt.payment_method === "debt") continue;
       const key = appt.barber_id && map.has(appt.barber_id) ? appt.barber_id : "__manager__";
       const row = map.get(key);
       if (!row) continue;
@@ -307,7 +332,7 @@ export function KasaManager({
     }
 
     for (const entry of filteredEntries) {
-      if (entry.type !== "income") continue;
+      if (entry.type !== "income" || entry.payment_method === "debt") continue;
       const key = entry.barber_id && map.has(entry.barber_id) ? entry.barber_id : "__manager__";
       const row = map.get(key);
       if (!row) continue;
@@ -631,6 +656,79 @@ export function KasaManager({
         })),
     ];
 
+    const unpaidDebts = [
+      ...appointments
+        .filter((a) => a.status === "completed" && a.payment_method === "debt")
+        .map((a) => ({
+          kind: "appointment" as const,
+          id: a.id,
+          customerName: a.customer_name,
+          phone: a.customer_phone || "",
+          subtitle: a.service?.name ?? "Hizmet",
+          barberName: a.barber_name || "Mustafa Kemal",
+          date: a.appointment_date,
+          amount: Number(a.final_price ?? a.service?.price ?? 0),
+        })),
+      ...kasaEntries
+        .filter((e) => e.type === "income" && e.payment_method === "debt")
+        .map((e) => ({
+          kind: "entry" as const,
+          id: e.id,
+          customerName: e.description,
+          phone: "",
+          subtitle: "Kasa Borç Kaydı",
+          barberName: e.barber_name || "Genel Kasa",
+          date: e.entry_date,
+          amount: Number(e.amount),
+        })),
+    ].sort((a, b) => b.date.localeCompare(a.date));
+
+    const totalUnpaidDebt = unpaidDebts.reduce((sum, d) => sum + d.amount, 0);
+    const filteredDebts = unpaidDebts.filter((d) => {
+      const q = debtSearch.trim().toLocaleLowerCase("tr-TR");
+      if (!q) return true;
+      return (
+        d.customerName.toLocaleLowerCase("tr-TR").includes(q) ||
+        d.phone.includes(q) ||
+        d.barberName.toLocaleLowerCase("tr-TR").includes(q)
+      );
+    });
+
+    const handleCollectDebt = async (method: "cash" | "card" | "transfer") => {
+      if (!activeDebtItem || collectingDebt) return;
+      const amt =
+        debtCollectPrice.trim() !== "" && !Number.isNaN(Number(debtCollectPrice))
+          ? Number(debtCollectPrice)
+          : activeDebtItem.amount;
+      setCollectingDebt(true);
+      const res = await collectDebtAction({
+        kind: activeDebtItem.kind,
+        id: activeDebtItem.id,
+        payment_method: method,
+        amount: amt,
+        collected_date: todayStr,
+        previous_date: activeDebtItem.date,
+      });
+      setCollectingDebt(false);
+
+      if (!res.success) {
+        toast({
+          title: "Borç Tahsil Edilemedi",
+          description: res.message,
+          type: "error",
+        });
+        return;
+      }
+
+      toast({
+        title: "Borç Tahsil Edildi",
+        description: `${activeDebtItem.customerName} • ${formatPrice(amt)} (${PAYMENT_LABELS[method]})`,
+        type: "success",
+      });
+      setActiveDebtItem(null);
+      router.refresh();
+    };
+
     return (
       <div className="space-y-5">
         {/* Top Always-Visible Total Money Bar */}
@@ -664,6 +762,28 @@ export function KasaManager({
             </div>
 
             <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveDebtItem(null);
+                  setDebtSearch("");
+                  setDebtModalOpen(true);
+                }}
+                className={cn(
+                  "inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-bold transition-all cursor-pointer",
+                  unpaidDebts.length > 0
+                    ? "border-red-400/50 bg-red-500/15 text-red-200 hover:bg-red-500/25"
+                    : "border-border-subtle bg-muted/50 text-ink-secondary hover:text-ink"
+                )}
+              >
+                <BookOpen className="h-4 w-4 shrink-0" />
+                <span>Borç Tahsil Et</span>
+                {unpaidDebts.length > 0 && (
+                  <span className="rounded-full bg-red-500 px-1.5 py-0.5 text-[10px] font-bold text-white tabular-nums">
+                    {unpaidDebts.length}
+                  </span>
+                )}
+              </button>
               <Button
                 type="button"
                 variant="outline"
@@ -921,6 +1041,178 @@ export function KasaManager({
                   <span>Borç Yaz</span>
                 </button>
               </div>
+            </div>
+          </div>
+        )}
+
+        {/* Borç Tahsil Et Modal */}
+        {debtModalOpen && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
+            <div className="flex max-h-[88vh] w-full max-w-lg flex-col rounded-2xl border border-accent/35 bg-surface shadow-2xl overflow-hidden">
+              <div className="flex items-center justify-between gap-3 border-b border-border-subtle px-5 py-4">
+                <div>
+                  <h3 className="font-display text-lg font-bold text-ink flex items-center gap-2">
+                    <BookOpen className="h-4 w-4 text-accent" />
+                    Borç Tahsil Et
+                  </h3>
+                  <p className="text-xs text-ink-secondary mt-0.5">
+                    Ödenmemiş toplam borç:{" "}
+                    <span className="font-bold text-red-300 tabular-nums">
+                      {formatPrice(totalUnpaidDebt)}
+                    </span>{" "}
+                    ({unpaidDebts.length} kayıt)
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  disabled={collectingDebt}
+                  onClick={() => {
+                    setActiveDebtItem(null);
+                    setDebtModalOpen(false);
+                  }}
+                  className="p-1 text-ink-muted hover:text-ink cursor-pointer"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+
+              {activeDebtItem ? (
+                <div className="p-5 space-y-4">
+                  <div className="rounded-xl border border-border-subtle bg-muted/40 p-3.5">
+                    <p className="text-xs font-semibold text-accent">
+                      {activeDebtItem.barberName} •{" "}
+                      {formatDateTr(activeDebtItem.date)}
+                    </p>
+                    <p className="font-display text-lg font-bold text-ink mt-0.5">
+                      {activeDebtItem.customerName}
+                    </p>
+                    <p className="text-xs text-ink-secondary">
+                      {activeDebtItem.subtitle}
+                    </p>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="block text-xs font-semibold uppercase tracking-wider text-ink-muted">
+                      Tahsil Edilecek Tutar (₺)
+                    </label>
+                    <Input
+                      type="number"
+                      min="0"
+                      step="1"
+                      value={debtCollectPrice}
+                      onChange={(e) => setDebtCollectPrice(e.target.value)}
+                      className="h-12 text-lg font-bold bg-muted/70 border-accent/35"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2">
+                    <button
+                      type="button"
+                      disabled={collectingDebt}
+                      onClick={() => handleCollectDebt("cash")}
+                      style={{
+                        backgroundColor: "#d8a74a",
+                        backgroundImage:
+                          "linear-gradient(135deg, #f3d47c 0%, #d8a74a 55%, #b8862b 100%)",
+                      }}
+                      className="flex flex-col items-center justify-center gap-1 rounded-xl border border-[#f3d47c]/80 bg-[#d8a74a] py-3 px-2 text-xs font-bold text-[#140e08] shadow-md hover:brightness-105 cursor-pointer disabled:opacity-50"
+                    >
+                      <Banknote className="h-4 w-4" />
+                      <span>Nakit</span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={collectingDebt}
+                      onClick={() => handleCollectDebt("card")}
+                      style={{
+                        backgroundColor: "#d8a74a",
+                        backgroundImage:
+                          "linear-gradient(135deg, #f3d47c 0%, #d8a74a 55%, #b8862b 100%)",
+                      }}
+                      className="flex flex-col items-center justify-center gap-1 rounded-xl border border-[#f3d47c]/80 bg-[#d8a74a] py-3 px-2 text-xs font-bold text-[#140e08] shadow-md hover:brightness-105 cursor-pointer disabled:opacity-50"
+                    >
+                      <CreditCard className="h-4 w-4" />
+                      <span>Kredi Kartı</span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={collectingDebt}
+                      onClick={() => handleCollectDebt("transfer")}
+                      style={{
+                        backgroundColor: "#d8a74a",
+                        backgroundImage:
+                          "linear-gradient(135deg, #f3d47c 0%, #d8a74a 55%, #b8862b 100%)",
+                      }}
+                      className="flex flex-col items-center justify-center gap-1 rounded-xl border border-[#f3d47c]/80 bg-[#d8a74a] py-3 px-2 text-xs font-bold text-[#140e08] shadow-md hover:brightness-105 cursor-pointer disabled:opacity-50"
+                    >
+                      <ArrowRightLeft className="h-4 w-4" />
+                      <span>IBAN</span>
+                    </button>
+                  </div>
+
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={collectingDebt}
+                    onClick={() => setActiveDebtItem(null)}
+                    className="w-full"
+                  >
+                    Listeye Dön
+                  </Button>
+                </div>
+              ) : (
+                <div className="flex flex-1 flex-col overflow-hidden p-4 space-y-3">
+                  {unpaidDebts.length > 0 && (
+                    <Input
+                      value={debtSearch}
+                      onChange={(e) => setDebtSearch(e.target.value)}
+                      placeholder="Müşteri adı, telefon veya berber ara..."
+                      className="h-10"
+                    />
+                  )}
+
+                  <div className="flex-1 overflow-y-auto space-y-2 pr-1">
+                    {filteredDebts.length === 0 ? (
+                      <div className="py-10 text-center text-sm text-ink-secondary">
+                        Ödenmemiş borç kaydı bulunmuyor.
+                      </div>
+                    ) : (
+                      filteredDebts.map((debt) => (
+                        <button
+                          key={`${debt.kind}-${debt.id}`}
+                          type="button"
+                          onClick={() => {
+                            setActiveDebtItem(debt);
+                            setDebtCollectPrice(String(debt.amount));
+                          }}
+                          className="w-full flex items-center justify-between gap-3 rounded-xl border border-red-500/25 bg-red-500/5 p-3 text-left hover:border-accent hover:bg-accent/10 transition-colors cursor-pointer"
+                        >
+                          <div className="min-w-0">
+                            <p className="font-display text-sm font-bold text-ink truncate">
+                              {debt.customerName}
+                            </p>
+                            <p className="text-[11px] text-ink-secondary truncate">
+                              {debt.barberName} • {debt.subtitle}
+                            </p>
+                            <p className="text-[10px] text-ink-muted mt-0.5">
+                              {formatDateTr(debt.date)}
+                              {debt.phone ? ` • ${debt.phone}` : ""}
+                            </p>
+                          </div>
+                          <div className="text-right shrink-0">
+                            <p className="font-display text-base font-bold text-red-300 tabular-nums">
+                              {formatPrice(debt.amount)}
+                            </p>
+                            <span className="text-[10px] font-bold uppercase text-accent">
+                              Tahsil Et →
+                            </span>
+                          </div>
+                        </button>
+                      ))
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         )}

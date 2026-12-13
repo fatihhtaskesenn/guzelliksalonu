@@ -15,6 +15,7 @@ import {
 } from "@/lib/auth/admin";
 import {
   addDevGalleryImage,
+  collectDevDebt,
   createDevAppointment,
   createDevKasaEntry,
   deleteDevBarber,
@@ -1108,4 +1109,81 @@ export async function deleteKasaEntryAction(
 
   revalidatePath("/admin/kasa");
   return { success: true, message: "Kasa kaydı silindi." };
+}
+
+export async function collectDebtAction(params: {
+  kind: "appointment" | "entry";
+  id: string;
+  payment_method: "cash" | "card" | "transfer";
+  amount: number;
+  collected_date: string;
+  previous_date?: string;
+}): Promise<AdminActionResult> {
+  await assertKasaOrManagerOrThrow();
+  if (!Number.isFinite(params.amount) || params.amount < 0) {
+    return { success: false, message: "Geçerli bir tahsilat tutarı girin." };
+  }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(params.collected_date)) {
+    return { success: false, message: "Geçersiz tarih." };
+  }
+
+  const supabase = await createAdminClient();
+  if (!supabase) {
+    const ok = collectDevDebt(params);
+    if (!ok) {
+      return { success: false, message: "Borç kaydı bulunamadı." };
+    }
+    revalidatePath("/admin");
+    revalidatePath("/admin/kasa");
+    revalidatePath("/admin/randevular");
+    revalidatePath("/admin/musteriler");
+    return { success: true, message: "Borç tahsil edildi ve kasaya işlendi." };
+  }
+
+  if (params.kind === "appointment") {
+    const { data, error } = await supabase
+      .from("appointments")
+      .update({
+        payment_method: params.payment_method,
+        final_price: params.amount,
+        appointment_date: params.collected_date,
+        admin_note: params.previous_date
+          ? `Borç tahsil edildi (önceki tarih: ${params.previous_date})`
+          : "Borç tahsil edildi",
+      })
+      .eq("id", params.id)
+      .eq("payment_method", "debt")
+      .select("id");
+
+    if (error || !data || data.length === 0) {
+      return {
+        success: false,
+        message: "Borç kaydı bulunamadı veya zaten tahsil edilmiş.",
+      };
+    }
+  } else {
+    const { data, error } = await supabase
+      .from("kasa_entries")
+      .update({
+        payment_method: params.payment_method,
+        amount: params.amount,
+        entry_date: params.collected_date,
+      })
+      .eq("id", params.id)
+      .eq("payment_method", "debt")
+      .select("id");
+
+    if (error || !data || data.length === 0) {
+      return {
+        success: false,
+        message: "Borç kaydı bulunamadı veya zaten tahsil edilmiş.",
+      };
+    }
+  }
+
+  revalidatePath("/admin");
+  revalidatePath("/admin/kasa");
+  revalidatePath("/admin/randevular");
+  revalidatePath("/admin/musteriler");
+  return { success: true, message: "Borç tahsil edildi ve kasaya işlendi." };
 }
