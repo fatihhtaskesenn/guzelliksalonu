@@ -27,8 +27,9 @@ import {
   formatPrice,
   formatTimeShort,
   getDayKeyFromDateString,
+  getScheduleMinuteRange,
   minutesToTime,
-  timeToMinutes,
+  toScheduleMinute,
 } from "@/lib/utils/format";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -78,6 +79,12 @@ export function BarberAgenda({
     return workingHours[dayKey];
   }, [selectedDate, workingHours]);
 
+  const { openMin, closeMin } = useMemo(() => {
+    return daySchedule?.is_open
+      ? getScheduleMinuteRange(daySchedule.open, daySchedule.close)
+      : getScheduleMinuteRange("08:00", "02:00");
+  }, [daySchedule]);
+
   const dayAppointments = useMemo(() => {
     return initialAppointments
       .filter(
@@ -86,32 +93,32 @@ export function BarberAgenda({
           a.status !== "cancelled" &&
           a.status !== "no_show"
       )
-      .sort((a, b) => a.start_time.localeCompare(b.start_time));
-  }, [initialAppointments, selectedDate]);
+      .sort(
+        (a, b) =>
+          toScheduleMinute(a.start_time, openMin) -
+          toScheduleMinute(b.start_time, openMin)
+      );
+  }, [initialAppointments, selectedDate, openMin]);
 
   const timeSlots = useMemo(() => {
-    const openMin = daySchedule?.is_open
-      ? timeToMinutes(daySchedule.open)
-      : 9 * 60;
-    const closeMin = daySchedule?.is_open
-      ? timeToMinutes(daySchedule.close)
-      : 20 * 60;
     const step = Math.max(15, slotIntervalMinutes || 30);
     const slotSet = new Set<string>();
-    for (let m = openMin; m < closeMin; m += step) {
+    for (let m = openMin; m <= closeMin; m += step) {
       slotSet.add(minutesToTime(m));
     }
     for (const appt of dayAppointments) {
       slotSet.add(formatTimeShort(appt.start_time));
-      const endMin = timeToMinutes(appt.end_time);
-      if (endMin > openMin && endMin < closeMin) {
+      const startMin = toScheduleMinute(appt.start_time, openMin);
+      let endMin = toScheduleMinute(appt.end_time, openMin);
+      if (endMin < startMin) endMin += 1440;
+      if (endMin > openMin && endMin <= closeMin) {
         slotSet.add(formatTimeShort(appt.end_time));
       }
     }
     return Array.from(slotSet).sort(
-      (a, b) => timeToMinutes(a) - timeToMinutes(b)
+      (a, b) => toScheduleMinute(a, openMin) - toScheduleMinute(b, openMin)
     );
-  }, [daySchedule, slotIntervalMinutes, dayAppointments]);
+  }, [openMin, closeMin, slotIntervalMinutes, dayAppointments]);
 
   const openSlotModal = (time: string) => {
     const activeSvc = services.find((s) => s.id === newServiceId) ?? services[0];
@@ -244,15 +251,16 @@ export function BarberAgenda({
       {/* Time-Slot Agenda Timeline */}
       <div className="divide-y divide-border-subtle/50 rounded-2xl border border-border-subtle bg-surface/90 overflow-hidden">
         {timeSlots.map((slot) => {
-          const slotMin = timeToMinutes(slot);
+          const slotMin = toScheduleMinute(slot, openMin);
           const startingAppt = dayAppointments.find(
-            (a) => timeToMinutes(a.start_time) === slotMin
+            (a) => toScheduleMinute(a.start_time, openMin) === slotMin
           );
-          const coveredByEarlier = dayAppointments.find(
-            (a) =>
-              timeToMinutes(a.start_time) < slotMin &&
-              timeToMinutes(a.end_time) > slotMin
-          );
+          const coveredByEarlier = dayAppointments.find((a) => {
+            const aStart = toScheduleMinute(a.start_time, openMin);
+            let aEnd = toScheduleMinute(a.end_time, openMin);
+            if (aEnd < aStart) aEnd += 1440;
+            return aStart < slotMin && aEnd > slotMin;
+          });
 
           const isHourMark = slot.endsWith(":00");
 

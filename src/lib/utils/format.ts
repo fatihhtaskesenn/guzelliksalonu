@@ -26,9 +26,27 @@ export function timeToMinutes(timeStr: string): number {
 }
 
 export function minutesToTime(totalMinutes: number): string {
-  const h = Math.floor(totalMinutes / 60);
-  const m = totalMinutes % 60;
+  const wrapped = ((totalMinutes % 1440) + 1440) % 1440;
+  const h = Math.floor(wrapped / 60);
+  const m = wrapped % 60;
   return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+}
+
+export function getScheduleMinuteRange(
+  openTime = "08:00",
+  closeTime = "02:00"
+): { openMin: number; closeMin: number } {
+  const openMin = timeToMinutes(openTime);
+  let closeMin = timeToMinutes(closeTime);
+  if (closeMin <= openMin) {
+    closeMin += 1440;
+  }
+  return { openMin, closeMin };
+}
+
+export function toScheduleMinute(timeStr: string, openMin: number): number {
+  const m = timeToMinutes(timeStr);
+  return m < openMin ? m + 1440 : m;
 }
 
 export function normalizeTurkishPhone(input: string): string {
@@ -154,17 +172,18 @@ export function generateDaySlotTimeline(params: {
     currentTimeStr,
   } = params;
 
-  const openMin = timeToMinutes(openTime);
-  const closeMin = timeToMinutes(closeTime);
-  const currentMin = isToday ? timeToMinutes(currentTimeStr) : -1;
+  const { openMin, closeMin } = getScheduleMinuteRange(openTime, closeTime);
+  const currentMin = isToday ? toScheduleMinute(currentTimeStr, openMin) : -1;
 
-  const blockedIntervals = bookedSlots.map((slot) => ({
-    start: timeToMinutes(slot.start_time) - bufferMinutes,
-    end: timeToMinutes(slot.end_time) + bufferMinutes,
-  }));
+  const blockedIntervals = bookedSlots.map((slot) => {
+    const start = toScheduleMinute(slot.start_time, openMin) - bufferMinutes;
+    let end = toScheduleMinute(slot.end_time, openMin) + bufferMinutes;
+    if (end < start) end += 1440;
+    return { start, end };
+  });
 
   const timeline: SlotTimelineItem[] = [];
-  for (let start = openMin; start + durationMinutes <= closeMin; start += intervalMinutes) {
+  for (let start = openMin; start <= closeMin; start += intervalMinutes) {
     const end = start + durationMinutes;
     const isPast = isToday && start <= currentMin;
     const hasConflict = blockedIntervals.some(

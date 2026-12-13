@@ -35,8 +35,9 @@ import {
   formatPrice,
   formatTimeShort,
   getDayKeyFromDateString,
+  getScheduleMinuteRange,
   minutesToTime,
-  timeToMinutes,
+  toScheduleMinute,
 } from "@/lib/utils/format";
 import { AppointmentStatusBadge } from "./status-badge";
 import { Card, CardContent } from "@/components/ui/card";
@@ -125,12 +126,24 @@ export function AppointmentsManager({
     return initialAppointments.filter((a) => a.barber_id === selectedBarberId);
   }, [initialAppointments, selectedBarberId]);
 
+  const { openMin: agendaOpenMin, closeMin: agendaCloseMin } = useMemo(() => {
+    const dayKey = getDayKeyFromDateString(selectedDate);
+    const schedule = workingHours[dayKey];
+    return schedule?.is_open
+      ? getScheduleMinuteRange(schedule.open, schedule.close)
+      : getScheduleMinuteRange("08:00", "02:00");
+  }, [selectedDate, workingHours]);
+
   // Daily appointments for selectedDate
   const dayAppointments = useMemo(() => {
     return barberFiltered
       .filter((a) => a.appointment_date === selectedDate)
-      .sort((a, b) => a.start_time.localeCompare(b.start_time));
-  }, [barberFiltered, selectedDate]);
+      .sort(
+        (a, b) =>
+          toScheduleMinute(a.start_time, agendaOpenMin) -
+          toScheduleMinute(b.start_time, agendaOpenMin)
+      );
+  }, [barberFiltered, selectedDate, agendaOpenMin]);
 
   // Archive appointments (all dates, searchable)
   const archiveAppointments = useMemo(() => {
@@ -154,28 +167,25 @@ export function AppointmentsManager({
 
   // Time slots for empty-slot view
   const timeSlots = useMemo(() => {
-    const dayKey = getDayKeyFromDateString(selectedDate);
-    const schedule = workingHours[dayKey];
-    const openMin = schedule?.is_open ? timeToMinutes(schedule.open) : 9 * 60;
-    const closeMin = schedule?.is_open
-      ? timeToMinutes(schedule.close)
-      : 20 * 60;
     const step = Math.max(15, slotIntervalMinutes || 30);
     const slotSet = new Set<string>();
-    for (let m = openMin; m < closeMin; m += step) {
+    for (let m = agendaOpenMin; m <= agendaCloseMin; m += step) {
       slotSet.add(minutesToTime(m));
     }
     for (const appt of dayAppointments) {
       slotSet.add(formatTimeShort(appt.start_time));
-      const endMin = timeToMinutes(appt.end_time);
-      if (endMin > openMin && endMin < closeMin) {
+      const startMin = toScheduleMinute(appt.start_time, agendaOpenMin);
+      let endMin = toScheduleMinute(appt.end_time, agendaOpenMin);
+      if (endMin < startMin) endMin += 1440;
+      if (endMin > agendaOpenMin && endMin <= agendaCloseMin) {
         slotSet.add(formatTimeShort(appt.end_time));
       }
     }
     return Array.from(slotSet).sort(
-      (a, b) => timeToMinutes(a) - timeToMinutes(b)
+      (a, b) =>
+        toScheduleMinute(a, agendaOpenMin) - toScheduleMinute(b, agendaOpenMin)
     );
-  }, [selectedDate, workingHours, slotIntervalMinutes, dayAppointments]);
+  }, [agendaOpenMin, agendaCloseMin, slotIntervalMinutes, dayAppointments]);
 
   const handleStatusChange = async (
     id: string,
@@ -583,10 +593,10 @@ export function AppointmentsManager({
           ) : (
             <div className="divide-y divide-border-subtle/50 rounded-2xl border border-border-subtle bg-surface/65 overflow-hidden">
               {timeSlots.map((slot) => {
-                const slotMin = timeToMinutes(slot);
+                const slotMin = toScheduleMinute(slot, agendaOpenMin);
                 const slotAppts = dayAppointments.filter(
                   (a) =>
-                    timeToMinutes(a.start_time) === slotMin &&
+                    toScheduleMinute(a.start_time, agendaOpenMin) === slotMin &&
                     a.status !== "cancelled"
                 );
                 return (
