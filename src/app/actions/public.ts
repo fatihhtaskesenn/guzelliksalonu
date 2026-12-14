@@ -16,6 +16,7 @@ import { getBusinessSettings, getSpecialClosedDates } from "@/lib/data/public";
 import { FALLBACK_SERVICES } from "@/lib/data/defaults";
 import {
   createDevAppointment,
+  getDevBarbers,
   getDevBookedSlots,
 } from "@/lib/data/dev-store";
 import type { BookedSlot, Service } from "@/types/database";
@@ -73,12 +74,13 @@ export async function submitContactMessage(
 export async function getAvailableSlotsAction(params: {
   serviceId: string;
   dateStr: string;
+  barberId?: string | null;
 }): Promise<{
   slots: string[];
   timeline: SlotTimelineItem[];
   closedReason: string | null;
 }> {
-  const { serviceId, dateStr } = params;
+  const { serviceId, dateStr, barberId } = params;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
     return { slots: [], timeline: [], closedReason: "Geçersiz tarih formatı." };
   }
@@ -141,7 +143,7 @@ export async function getAvailableSlotsAction(params: {
     if (devSvc) {
       durationMinutes = devSvc.duration_minutes;
     }
-    bookedSlots = getDevBookedSlots(dateStr);
+    bookedSlots = getDevBookedSlots(dateStr, barberId || undefined);
   }
 
   const timeline = generateDaySlotTimeline({
@@ -177,25 +179,6 @@ export async function createAppointmentAction(
     status: string;
   }>
 > {
-  void payload;
-  return {
-    success: false,
-    message:
-      "Online randevu kapalıdır. Randevu için lütfen bizimle iletişime geçin.",
-  };
-}
-
-export async function createAppointmentActionLegacyUnused(
-  payload: unknown
-): Promise<
-  ActionResult<{
-    id: string;
-    appointment_date: string;
-    start_time: string;
-    end_time: string;
-    status: string;
-  }>
-> {
   const parsed = appointmentSchema.safeParse(payload);
   if (!parsed.success) {
     return {
@@ -208,8 +191,15 @@ export async function createAppointmentActionLegacyUnused(
   const supabase = await createClient();
   if (!supabase) {
     const { settings } = await getBusinessSettings();
+    const chosenBarberId = parsed.data.barber_id || null;
+    const matchedBarber = chosenBarberId
+      ? getDevBarbers().find((b) => b.id === chosenBarberId)
+      : null;
+
     const { data: devCreated, error: devError } = createDevAppointment({
       service_id: parsed.data.service_id,
+      barber_id: chosenBarberId,
+      barber_name: matchedBarber?.name ?? null,
       customer_name: parsed.data.customer_name,
       customer_phone: parsed.data.customer_phone,
       appointment_date: parsed.data.appointment_date,

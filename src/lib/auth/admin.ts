@@ -78,13 +78,13 @@ function buildManagerSession(mode: ManagerMode): AdminSession {
   if (mode === "barber") {
     return {
       user: {
-        id: "barber-mustafa-kemal",
-        email: process.env.ADMIN_EMAIL || "yonetici@berber.local",
+        id: "barber-manager",
+        email: process.env.ADMIN_EMAIL || "yonetici@salon.local",
       },
       role: "admin",
       panelRole: "barber",
-      barberId: "barber-mustafa-kemal",
-      displayName: "Mustafa Kemal",
+      barberId: "barber-manager",
+      displayName: "Yönetici",
       canSwitchMode: true,
       managerMode: "barber",
     };
@@ -92,12 +92,12 @@ function buildManagerSession(mode: ManagerMode): AdminSession {
   return {
     user: {
       id: "dev-manager",
-      email: process.env.ADMIN_EMAIL || "yonetici@berber.local",
+      email: process.env.ADMIN_EMAIL || "yonetici@salon.local",
     },
     role: "admin",
     panelRole: "manager",
     barberId: null,
-    displayName: "Mustafa Kemal",
+    displayName: "Yönetici",
     canSwitchMode: true,
     managerMode: "management",
   };
@@ -228,7 +228,7 @@ export async function assertAdminOrThrow(): Promise<AdminSession> {
 export async function assertManagerOrThrow(): Promise<AdminSession> {
   const session = await assertAdminOrThrow();
   if (!session.canSwitchMode && session.panelRole !== "manager") {
-    throw new Error("Bu işlem yalnızca Yönetici Berber yetkisiyle yapılabilir.");
+    throw new Error("Bu işlem yalnızca Yönetici yetkisiyle yapılabilir.");
   }
   return session;
 }
@@ -241,7 +241,7 @@ export async function assertKasaOrManagerOrThrow(): Promise<AdminSession> {
     session.panelRole !== "kasa"
   ) {
     throw new Error(
-      "Bu işlem yalnızca Kasa veya Yönetici Berber yetkisiyle yapılabilir."
+      "Bu işlem yalnızca Kasa veya Yönetici yetkisiyle yapılabilir."
     );
   }
   return session;

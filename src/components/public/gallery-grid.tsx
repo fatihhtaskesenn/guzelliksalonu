@@ -53,40 +53,36 @@ export function GalleryGrid({ images }: { images: GalleryImage[] }) {
 
   return (
     <>
-      <div className="grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 sm:gap-4">
         {visibleItems.map((img, index) => {
           const url = getStoragePublicUrl(img.storage_path)!;
-          const isFeatured = index === 0 || index === 3;
 
           return (
             <button
               key={img.id}
               type="button"
               onClick={() => setActiveIndex(index)}
-              className={cn(
-                "group relative overflow-hidden rounded-2xl bg-muted text-left shadow-xs transition-all duration-300 hover:shadow-md cursor-pointer focus-visible:ring-2 focus-visible:ring-accent",
-                isFeatured
-                  ? "aspect-[4/5] md:row-span-1"
-                  : "aspect-[4/5]"
-              )}
+              className="group relative overflow-hidden rounded-2xl border border-brand/15 bg-white/85 p-1.5 text-left shadow-[0_8px_22px_-8px_rgba(184,74,106,0.14)] backdrop-blur-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-brand/35 hover:shadow-[0_14px_28px_-8px_rgba(184,74,106,0.22)] cursor-pointer focus-visible:ring-2 focus-visible:ring-brand"
             >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={url}
-                alt={img.alt_text}
-                className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
-              />
-              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
-              <span className="pointer-events-none absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-ink opacity-0 shadow-sm transition-all duration-300 group-hover:opacity-100">
-                <Maximize2 className="h-4 w-4" />
-              </span>
-              {img.caption && (
-                <div className="pointer-events-none absolute inset-x-0 bottom-0 p-4 opacity-0 transition-opacity duration-300 group-hover:opacity-100">
-                  <p className="text-xs font-medium text-white line-clamp-2">
-                    {img.caption}
-                  </p>
-                </div>
-              )}
+              <div className="relative aspect-[3/2] w-full overflow-hidden rounded-xl bg-muted">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={url}
+                  alt={img.alt_text}
+                  className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
+                />
+                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#2d1820]/50 via-transparent to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
+                <span className="pointer-events-none absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full bg-white/90 text-ink opacity-0 shadow-xs transition-all duration-300 group-hover:opacity-100">
+                  <Maximize2 className="h-3.5 w-3.5" />
+                </span>
+                {img.caption && (
+                  <div className="pointer-events-none absolute inset-x-0 bottom-0 p-2.5 opacity-0 transition-opacity duration-300 group-hover:opacity-100">
+                    <p className="text-[11px] font-medium text-white line-clamp-1">
+                      {img.caption}
+                    </p>
+                  </div>
+                )}
+              </div>
             </button>
           );
         })}

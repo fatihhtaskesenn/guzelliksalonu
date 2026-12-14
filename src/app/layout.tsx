@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Dancing_Script, Plus_Jakarta_Sans, Urbanist } from "next/font/google";
+import { Cormorant_Garamond, Plus_Jakarta_Sans, Urbanist } from "next/font/google";
 import "./globals.css";
 import { ToastProvider } from "@/components/ui/toast";
 
@@ -16,9 +16,10 @@ const displayFont = Urbanist({
   display: "swap",
 });
 
-const scriptFont = Dancing_Script({
+const scriptFont = Cormorant_Garamond({
   subsets: ["latin", "latin-ext"],
   weight: ["600", "700"],
+  style: ["italic"],
   variable: "--font-script-handwriting",
   display: "swap",
 });
@@ -28,38 +29,27 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 1,
   viewportFit: "cover",
-  themeColor: "#1c070d",
+  themeColor: "#fdeef4",
 };
 
 export const metadata: Metadata = {
   title: {
-    default: "Mustafa Kemal Hair Studio | Modern Erkek Bakımı & Online Randevu",
-    template: "%s | Mustafa Kemal Hair Studio",
+    default: "Salon Stüdyo | Modern Bakım & Online Randevu",
+    template: "%s | Salon Stüdyo",
   },
   description:
-    "Kişiye özel saç kesimi, sakal tasarımı ve geleneksel sıcak havlu ritüeli. Saniyeler içinde online randevunuzu oluşturun.",
-  icons: {
-    icon: [{ url: "/media/mustafakemallogo.png", type: "image/png" }],
-    shortcut: "/media/mustafakemallogo.png",
-    apple: [{ url: "/media/mustafakemallogo.png", type: "image/png" }],
-  },
+    "Kişiye özel bakım hizmetleri ve profesyonel dokunuşlar. Saniyeler içinde online randevunuzu oluşturun.",
   appleWebApp: {
     capable: true,
-    title: "Mustafa Kemal Hair Studio",
+    title: "Salon Stüdyo",
     statusBarStyle: "black-translucent",
   },
   openGraph: {
-    title: "Mustafa Kemal Hair Studio | Modern Erkek Bakımı",
+    title: "Salon Stüdyo | Modern Bakım & Online Randevu",
     description:
-      "Kişiye özel saç kesimi, sakal tasarımı ve online randevu deneyimi.",
+      "Kişiye özel bakım hizmetleri ve online randevu deneyimi.",
     locale: "tr_TR",
     type: "website",
-    images: [
-      {
-        url: "/media/mustafakemallogo.png",
-        alt: "Mustafa Kemal Hair Studio",
-      },
-    ],
   },
 };
 

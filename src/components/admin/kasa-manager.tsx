@@ -86,7 +86,7 @@ export function KasaManager({
   const isKasa = effectiveRole === "kasa";
   const effectiveBarberId =
     effectiveRole === "barber" && canSwitchMode
-      ? "barber-mustafa-kemal"
+      ? "barber-manager"
       : currentBarberId;
   const canSeeAllBarbers = isManager || isKasa;
   const canEditKasa = isManager || isKasa;
@@ -199,7 +199,7 @@ export function KasaManager({
       if (a.status !== "completed") return false;
       if (!matchesPeriod(a.appointment_date)) return false;
       if (!canSeeAllBarbers && effectiveBarberId) {
-        if (effectiveBarberId === "barber-mustafa-kemal") {
+        if (effectiveBarberId === "barber-manager") {
           return !a.barber_id || a.barber_id === effectiveBarberId;
         }
         return a.barber_id === effectiveBarberId;
@@ -215,7 +215,7 @@ export function KasaManager({
       if (!matchesPeriod(e.entry_date)) return false;
       if (isKasa && e.type === "expense") return false;
       if (!canSeeAllBarbers && effectiveBarberId) {
-        if (effectiveBarberId === "barber-mustafa-kemal") {
+        if (effectiveBarberId === "barber-manager") {
           return (
             (!e.barber_id || e.barber_id === effectiveBarberId) &&
             e.type === "income"
@@ -394,7 +394,7 @@ export function KasaManager({
       kind: "appointment" as const,
       date: a.appointment_date,
       title: `${a.service?.name ?? "Hizmet"} — ${a.customer_name}`,
-      barberName: a.barber_name || "Yönetici Berber",
+      barberName: a.barber_name || "Yönetici",
       barberDeleted: Boolean(a.barber_deleted),
       paymentMethod: (a.payment_method ?? "cash") as PaymentMethod,
       amount: Number(a.final_price ?? a.service?.price ?? 0),
@@ -630,19 +630,19 @@ export function KasaManager({
     const kasaColumns = [
       {
         id: "__manager__",
-        name: "Mustafa Kemal",
+        name: "Yönetici",
         pending: todayAppts
-          .filter((a) => (!a.barber_id || a.barber_id === "barber-mustafa-kemal") && a.status !== "completed")
+          .filter((a) => (!a.barber_id || a.barber_id === "barber-manager") && a.status !== "completed")
           .sort((a, b) => a.start_time.localeCompare(b.start_time)),
         completed: todayAppts
-          .filter((a) => (!a.barber_id || a.barber_id === "barber-mustafa-kemal") && a.status === "completed")
+          .filter((a) => (!a.barber_id || a.barber_id === "barber-manager") && a.status === "completed")
           .sort((a, b) => b.start_time.localeCompare(a.start_time)),
         manualEntries: todayEntries.filter(
-          (e) => !e.barber_id || e.barber_id === "barber-mustafa-kemal"
+          (e) => !e.barber_id || e.barber_id === "barber-manager"
         ),
       },
       ...activeBarbers
-        .filter((b) => b.name.trim().toLocaleLowerCase("tr-TR") !== "mustafa kemal")
+        .filter((b) => b.name.trim().toLocaleLowerCase("tr-TR") !== "yönetici")
         .map((b) => ({
           id: b.id,
           name: b.name,
@@ -665,7 +665,7 @@ export function KasaManager({
           customerName: a.customer_name,
           phone: a.customer_phone || "",
           subtitle: a.service?.name ?? "Hizmet",
-          barberName: a.barber_name || "Mustafa Kemal",
+          barberName: a.barber_name || "Yönetici",
           date: a.appointment_date,
           amount: Number(a.final_price ?? a.service?.price ?? 0),
         })),
@@ -954,7 +954,7 @@ export function KasaManager({
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <p className="text-xs font-semibold uppercase tracking-wider text-accent">
-                    {collectTarget.barber_name || "Mustafa Kemal"} •{" "}
+                    {collectTarget.barber_name || "Yönetici"} •{" "}
                     {formatTimeShort(collectTarget.start_time)}
                   </p>
                   <h3 className="font-display text-xl font-bold text-ink mt-0.5">
@@ -1166,7 +1166,7 @@ export function KasaManager({
                     <Input
                       value={debtSearch}
                       onChange={(e) => setDebtSearch(e.target.value)}
-                      placeholder="Müşteri adı, telefon veya berber ara..."
+                      placeholder="Müşteri adı, telefon veya personel ara..."
                       className="h-10"
                     />
                   )}
@@ -1233,9 +1233,9 @@ export function KasaManager({
           </h1>
           <p className="text-sm text-ink-secondary">
             {isKasa
-              ? `Bugün (${formatDateTr(todayStr)}) tüm berberlerin müşterileri ve günlük cirosu.`
+              ? `Bugün (${formatDateTr(todayStr)}) tüm uzmanların müşterileri ve günlük cirosu.`
               : isManager
-                ? "Tüm geçmiş dönemler, berber ciroları ve gelir-gider hareketleri."
+                ? "Tüm geçmiş dönemler, uzman ciroları ve gelir-gider hareketleri."
                 : "Tamamladığınız işlemler ve günlük cironuz."}
           </p>
         </div>
@@ -1411,7 +1411,7 @@ export function KasaManager({
 
                 <div className="space-y-1.5">
                   <label className="block text-sm font-medium text-ink">
-                    Berber (Opsiyonel)
+                    Personel (Opsiyonel)
                   </label>
                   <select
                     value={selectedBarberId}
@@ -1512,7 +1512,7 @@ export function KasaManager({
             <p className="text-[11px] text-ink-muted">
               {isManager
                 ? "Gelir - Gider net bakiyesi"
-                : "Bugünkü tüm berber toplamı"}
+                : "Bugünkü tüm personel toplamı"}
             </p>
           </CardContent>
         </Card>
@@ -1566,7 +1566,7 @@ export function KasaManager({
           <div className="flex items-center gap-2">
             <Users className="h-5 w-5 text-accent" />
             <h2 className="font-display text-lg font-semibold text-ink">
-              Berber Bazlı Ciro Dağılımı
+              Personel Bazlı Ciro Dağılımı
             </h2>
           </div>
 
@@ -1614,7 +1614,7 @@ export function KasaManager({
                 <table className="w-full text-left text-sm">
                   <thead>
                     <tr className="border-b border-border-subtle text-xs text-ink-muted">
-                      <th className="py-2.5 pr-4 font-medium">Berber</th>
+                      <th className="py-2.5 pr-4 font-medium">Personel</th>
                       <th className="py-2.5 px-4 font-medium">İşlem Sayısı</th>
                       <th className="py-2.5 pl-4 text-right font-medium">
                         Toplam Ciro

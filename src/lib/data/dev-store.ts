@@ -72,12 +72,16 @@ export function getDevAppointments(): Appointment[] {
   });
 }
 
-export function getDevBookedSlots(dateStr: string): BookedSlot[] {
+export function getDevBookedSlots(
+  dateStr: string,
+  barberId?: string | null
+): BookedSlot[] {
   return ensureStore()
     .filter(
       (a) =>
         a.appointment_date === dateStr &&
-        (a.status === "pending" || a.status === "confirmed")
+        (a.status === "pending" || a.status === "confirmed") &&
+        (barberId === undefined || (a.barber_id ?? null) === barberId)
     )
     .map((a) => ({ start_time: a.start_time, end_time: a.end_time }));
 }
@@ -376,36 +380,36 @@ function ensureBarbersStore(): Barber[] {
       const now = new Date().toISOString();
       const seeded: Barber[] = [
         {
-          id: "barber-mustafa-kemal",
-          name: "Mustafa Kemal",
-          title: "BERBER",
+          id: "barber-elif",
+          name: "Elif Yılmaz",
+          title: "Baş Uzman Estetisyen",
           pin: "1234",
           is_active: true,
           created_at: now,
           updated_at: now,
         },
         {
-          id: "barber-umut-kala",
-          name: "Umut Kala",
-          title: "BERBER",
+          id: "barber-zeynep",
+          name: "Zeynep Kaya",
+          title: "Cilt Bakımı Uzmanı",
           pin: "1234",
           is_active: true,
           created_at: now,
           updated_at: now,
         },
         {
-          id: "barber-omer-tekin",
-          name: "Ömer Tekin",
-          title: "BERBER",
+          id: "barber-selin",
+          name: "Selin Demir",
+          title: "Tırnak & Kalıcı Makyaj Uzmanı",
           pin: "1234",
           is_active: true,
           created_at: now,
           updated_at: now,
         },
         {
-          id: "barber-emre-kaya",
-          name: "Emre Kaya",
-          title: "BERBER",
+          id: "barber-merve",
+          name: "Merve Aydın",
+          title: "Epilasyon & Makyaj Uzmanı",
           pin: "1234",
           is_active: true,
           created_at: now,

@@ -188,8 +188,8 @@ export function BarberAgenda({
     const text = `Merhaba ${appt.customer_name}, ${formatDateTr(
       appt.appointment_date
     )} saat ${formatTimeShort(appt.start_time)} için ${
-      appt.service?.name ?? "berber"
-    } randevunuzu hatırlatmak isteriz. Görüşmek üzere! -Mustafa Kemal Hair Studio`;
+      appt.service?.name ?? "güzellik salonu"
+    } randevunuzu hatırlatmak isteriz. Görüşmek üzere!`;
     return `https://wa.me/${waPhone}?text=${encodeURIComponent(text)}`;
   };
 

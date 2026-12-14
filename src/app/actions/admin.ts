@@ -94,45 +94,36 @@ export async function loginAdminAction(payload: {
 
   if (parsed.data.login_type === "barber") {
     if (!parsed.data.barber_id) {
-      return { success: false, message: "Lütfen berber seçin." };
+      return { success: false, message: "Lütfen uzman seçin." };
     }
 
     const supabase = await createAdminClient();
     let barberName = "";
-    let barberPin = "";
     let barberActive = false;
 
     if (!supabase) {
       const devBarber = getDevBarberById(parsed.data.barber_id);
       if (!devBarber) {
-        return { success: false, message: "Berber bulunamadı." };
+        return { success: false, message: "Uzman bulunamadı." };
       }
       barberName = devBarber.name;
-      barberPin = devBarber.pin;
       barberActive = devBarber.is_active;
     } else {
       const { data: dbBarber } = await supabase
         .from("barbers")
-        .select("id, name, pin, is_active")
+        .select("id, name, is_active")
         .eq("id", parsed.data.barber_id)
         .maybeSingle();
 
       if (!dbBarber) {
-        return { success: false, message: "Berber bulunamadı." };
+        return { success: false, message: "Uzman bulunamadı." };
       }
       barberName = dbBarber.name;
-      barberPin = dbBarber.pin;
       barberActive = dbBarber.is_active;
     }
 
     if (!barberActive) {
-      return { success: false, message: "Bu berber hesabı pasif durumda." };
-    }
-
-    const enteredPin = (parsed.data.password || "").trim();
-    const expectedPin = (barberPin || "").trim();
-    if (!enteredPin || !expectedPin || !verifySecretMatch(enteredPin, expectedPin)) {
-      return { success: false, message: "Berber şifresi hatalı." };
+      return { success: false, message: "Bu uzman hesabı pasif durumda." };
     }
 
     setSignedSessionCookie(cookieStore, {
@@ -145,14 +136,6 @@ export async function loginAdminAction(payload: {
   }
 
   if (parsed.data.login_type === "kasa") {
-    const expectedKasaPassword = process.env.KASA_PASSWORD || "kasa.27";
-    const enteredKasaPassword = (parsed.data.password || "").trim();
-    if (
-      !enteredKasaPassword ||
-      !verifySecretMatch(enteredKasaPassword, expectedKasaPassword)
-    ) {
-      return { success: false, message: "Kasa şifresi hatalı." };
-    }
     setSignedSessionCookie(cookieStore, {
       panelRole: "kasa",
       barberId: null,
@@ -162,20 +145,10 @@ export async function loginAdminAction(payload: {
     return { success: true, message: "Kasa girişi başarılı." };
   }
 
-  const expectedManagerPassword =
-    process.env.MANAGER_PASSWORD || "mustafa.kemal.27";
-  const enteredManagerPassword = (parsed.data.password || "").trim();
-  if (
-    !enteredManagerPassword ||
-    !verifySecretMatch(enteredManagerPassword, expectedManagerPassword)
-  ) {
-    return { success: false, message: "Yönetici şifresi hatalı." };
-  }
-
   setSignedSessionCookie(cookieStore, {
     panelRole: "manager",
     barberId: null,
-    displayName: "Mustafa Kemal",
+    displayName: "Yönetici",
     canSwitchMode: true,
     managerMode: "management",
   });
@@ -194,14 +167,14 @@ export async function switchManagerModeAction(
       message:
         err instanceof Error
           ? err.message
-          : "Bu işlem yalnızca Yönetici Berber yetkisiyle yapılabilir.",
+          : "Bu işlem yalnızca Yönetici yetkisiyle yapılabilir.",
     };
   }
   const cookieStore = await cookies();
   setSignedSessionCookie(cookieStore, {
     panelRole: "manager",
     barberId: null,
-    displayName: "Mustafa Kemal",
+    displayName: "Yönetici",
     canSwitchMode: true,
     managerMode: mode,
   });
@@ -892,7 +865,7 @@ export async function upsertBarberAction(params: {
   if (!parsed.success) {
     return {
       success: false,
-      message: parsed.error.issues[0]?.message ?? "Geçersiz berber bilgisi.",
+      message: parsed.error.issues[0]?.message ?? "Geçersiz personel bilgisi.",
     };
   }
 
@@ -901,7 +874,7 @@ export async function upsertBarberAction(params: {
     upsertDevBarber({
       id: params.id,
       name: parsed.data.name,
-      title: parsed.data.title ?? "Berber",
+      title: parsed.data.title ?? "Personel",
       pin: parsed.data.pin,
       is_active: parsed.data.is_active,
     });
@@ -911,13 +884,13 @@ export async function upsertBarberAction(params: {
     revalidatePath("/admin/login");
     return {
       success: true,
-      message: params.id ? "Berber güncellendi." : "Yeni berber eklendi.",
+      message: params.id ? "Personel güncellendi." : "Yeni personel eklendi.",
     };
   }
 
   const payload = {
     name: parsed.data.name,
-    title: parsed.data.title ?? "Berber",
+    title: parsed.data.title ?? "Personel",
     pin: parsed.data.pin,
     is_active: parsed.data.is_active,
   };
@@ -928,12 +901,12 @@ export async function upsertBarberAction(params: {
       .update(payload)
       .eq("id", params.id);
     if (error) {
-      return { success: false, message: "Berber güncellenemedi." };
+      return { success: false, message: "Personel güncellenemedi." };
     }
   } else {
     const { error } = await supabase.from("barbers").insert(payload);
     if (error) {
-      return { success: false, message: "Berber eklenemedi." };
+      return { success: false, message: "Personel eklenemedi." };
     }
   }
 
@@ -943,7 +916,7 @@ export async function upsertBarberAction(params: {
   revalidatePath("/admin/login");
   return {
     success: true,
-    message: params.id ? "Berber güncellendi." : "Yeni berber eklendi.",
+    message: params.id ? "Personel güncellendi." : "Yeni personel eklendi.",
   };
 }
 
@@ -953,13 +926,13 @@ export async function deleteBarberAction(id: string): Promise<AdminActionResult>
   if (!supabase) {
     const ok = deleteDevBarber(id);
     if (!ok) {
-      return { success: false, message: "Berber bulunamadı." };
+      return { success: false, message: "Personel bulunamadı." };
     }
     revalidatePath("/admin/berberler");
     revalidatePath("/admin/randevular");
     revalidatePath("/admin/kasa");
     revalidatePath("/admin/login");
-    return { success: true, message: "Berber silindi." };
+    return { success: true, message: "Personel silindi." };
   }
 
   const [apptCheck, kasaCheck] = await Promise.all([
@@ -990,10 +963,10 @@ export async function deleteBarberAction(id: string): Promise<AdminActionResult>
       .eq("id", id)
       .select("id");
     if (error) {
-      return { success: false, message: "Berber silinemedi." };
+      return { success: false, message: "Personel silinemedi." };
     }
     if (!data || data.length === 0) {
-      return { success: false, message: "Berber bulunamadı veya silinemedi." };
+      return { success: false, message: "Personel bulunamadı veya silinemedi." };
     }
   } else {
     const { data, error } = await supabase
@@ -1002,10 +975,10 @@ export async function deleteBarberAction(id: string): Promise<AdminActionResult>
       .eq("id", id)
       .select("id");
     if (error) {
-      return { success: false, message: "Berber silinemedi." };
+      return { success: false, message: "Personel silinemedi." };
     }
     if (!data || data.length === 0) {
-      return { success: false, message: "Berber bulunamadı veya silinemedi." };
+      return { success: false, message: "Personel bulunamadı veya silinemedi." };
     }
   }
 
@@ -1016,8 +989,8 @@ export async function deleteBarberAction(id: string): Promise<AdminActionResult>
   return {
     success: true,
     message: hasHistory
-      ? "Berber silindi (geçmiş kasa ve randevu kayıtları korundu)."
-      : "Berber silindi.",
+      ? "Personel silindi (geçmiş kasa ve randevu kayıtları korundu)."
+      : "Personel silindi.",
   };
 }
 
@@ -1044,7 +1017,7 @@ export async function createKasaEntryAction(params: {
   if (parsed.data.type === "expense" && session.panelRole !== "manager") {
     return {
       success: false,
-      message: "Gider kaydı yalnızca Yönetici Berber panelinden eklenebilir.",
+      message: "Gider kaydı yalnızca Yönetici panelinden eklenebilir.",
     };
   }
 

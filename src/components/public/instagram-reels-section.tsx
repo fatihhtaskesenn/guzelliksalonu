@@ -4,14 +4,38 @@ import type { InstagramReelItem } from "@/lib/data/instagram";
 export function InstagramReelsSection({
   reels,
   instagramUrl,
+  single = false,
 }: {
   reels: InstagramReelItem[];
   instagramUrl: string;
+  single?: boolean;
 }) {
-  const profileUrl =
-    instagramUrl || "https://www.instagram.com/mustafakemal_hairstudio/reels/";
+  const profileUrl = instagramUrl || "https://www.instagram.com/";
 
   if (reels.length === 0) {
+    if (single) {
+      return (
+        <a
+          href={profileUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="group relative flex aspect-[9/16] w-full flex-col items-center justify-center gap-4 bg-gradient-to-b from-[#311521] via-[#220e17] to-[#15080d] p-6 text-center text-white"
+        >
+          <span className="flex h-16 w-16 items-center justify-center rounded-full bg-brand/30 text-[#f8c6d8] ring-1 ring-white/25 shadow-[0_0_32px_rgba(209,91,130,0.45)] transition-transform duration-300 group-hover:scale-110">
+            <Play className="h-7 w-7 fill-current translate-x-0.5" />
+          </span>
+          <div className="space-y-1">
+            <p className="font-display text-lg font-bold text-[#fdeef4]">
+              Instagram Reels
+            </p>
+            <p className="text-xs text-[#dec5ca]">
+              Salon videolarımızı izlemek için dokunun
+            </p>
+          </div>
+        </a>
+      );
+    }
+
     return (
       <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
         {[1, 2, 3, 4].map((slot) => (

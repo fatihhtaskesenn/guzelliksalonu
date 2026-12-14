@@ -22,7 +22,7 @@ interface BarberFormState {
 
 const EMPTY_FORM: BarberFormState = {
   name: "",
-  title: "Berber",
+  title: "Personel",
   pin: "1234",
   is_active: true,
 };
@@ -117,16 +117,16 @@ export function BarbersManager({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="font-display text-3xl font-bold text-ink">
-            Berberler
+            Uzmanlar
           </h1>
           <p className="text-sm text-ink-secondary">
-            Ekibinizdeki berberleri ekleyin, düzenleyin ve giriş bilgilerini
+            Ekibinizdeki uzmanları ekleyin, düzenleyin ve profil bilgilerini
             yönetin.
           </p>
         </div>
         <Button type="button" onClick={openNewForm}>
           <Plus className="h-4 w-4" />
-          Yeni Berber Ekle
+          Yeni Uzman Ekle
         </Button>
       </div>
 
@@ -136,7 +136,7 @@ export function BarbersManager({
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="flex items-center justify-between">
                 <h2 className="font-display text-lg font-semibold text-ink">
-                  {form.id ? "Berber Düzenle" : "Yeni Düz Berber Ekle"}
+                  {form.id ? "Personel Düzenle" : "Yeni Personel Ekle"}
                 </h2>
                 <Button
                   type="button"
@@ -157,7 +157,7 @@ export function BarbersManager({
                     required
                     value={form.name}
                     onChange={(e) => setForm({ ...form, name: e.target.value })}
-                    placeholder="Örn. Ahmet Yılmaz"
+                    placeholder="Örn. Elif Yılmaz"
                   />
                 </div>
                 <div className="space-y-1.5">
@@ -167,7 +167,7 @@ export function BarbersManager({
                   <Input
                     value={form.title}
                     onChange={(e) => setForm({ ...form, title: e.target.value })}
-                    placeholder="Örn. Berber, Saç & Sakal Uzmanı"
+                    placeholder="Örn. Estetisyen, Cilt Bakım Uzmanı"
                   />
                 </div>
                 <div className="space-y-1.5 sm:col-span-2">
@@ -203,7 +203,7 @@ export function BarbersManager({
                   Vazgeç
                 </Button>
                 <Button type="submit" disabled={saving}>
-                  {saving ? "Kaydediliyor..." : form.id ? "Güncelle" : "Berberi Ekle"}
+                  {saving ? "Kaydediliyor..." : form.id ? "Güncelle" : "Personeli Ekle"}
                 </Button>
               </div>
             </form>
@@ -215,11 +215,11 @@ export function BarbersManager({
         <Card>
           <CardContent className="p-10 text-center space-y-3">
             <p className="text-sm text-ink-secondary">
-              Henüz hiç düz berber eklenmemiş.
+              Henüz hiç personel eklenmemiş.
             </p>
             <Button type="button" variant="outline" onClick={openNewForm}>
               <Plus className="h-4 w-4" />
-              İlk Berberi Ekle
+              İlk Personeli Ekle
             </Button>
           </CardContent>
         </Card>
@@ -291,10 +291,10 @@ export function BarbersManager({
 
       <ConfirmDialog
         open={Boolean(deleteTarget)}
-        title="Berberi Sil"
+        title="Personeli Sil"
         description={
           deleteTarget
-            ? `${deleteTarget.name} adlı berberi silmek istediğinize emin misiniz?`
+            ? `${deleteTarget.name} adlı personeli silmek istediğinize emin misiniz?`
             : ""
         }
         confirmLabel="Sil"

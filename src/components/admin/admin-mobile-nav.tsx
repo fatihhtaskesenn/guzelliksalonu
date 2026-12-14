@@ -7,7 +7,7 @@ import {
   Wallet,
   Users,
   CalendarDays,
-  Scissors,
+  Sparkles,
   Settings,
   Image as ImageIcon,
   FileText,
@@ -22,11 +22,11 @@ import type { PanelRole } from "@/types/database";
 const MANAGER_DOCK_TABS = [
   { href: "/admin/randevular", label: "Randevu", icon: CalendarDays },
   { href: "/admin/kasa", label: "Kasa", icon: Wallet },
-  { href: "/admin/berberler", label: "Berberler", icon: Users },
+  { href: "/admin/berberler", label: "Uzmanlar", icon: Users },
 ];
 
 const SITE_SUB_TABS = [
-  { href: "/admin/hizmetler", label: "Hizmetler", icon: Scissors },
+  { href: "/admin/hizmetler", label: "Hizmetler", icon: Sparkles },
   { href: "/admin/galeri", label: "Galeri", icon: ImageIcon },
   { href: "/admin/site-icerikleri", label: "Özelleştir", icon: FileText },
   { href: "/admin/mesajlar", label: "Mesajlar", icon: Mail },

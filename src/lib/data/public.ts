@@ -4,8 +4,9 @@ import {
   FALLBACK_GALLERY,
   FALLBACK_SERVICES,
 } from "./defaults";
-import { getDevGalleryImages } from "./dev-store";
+import { getDevBarbers, getDevGalleryImages } from "./dev-store";
 import type {
+  Barber,
   BusinessSettings,
   GalleryImage,
   Service,
@@ -87,4 +88,23 @@ export async function getSpecialClosedDates(): Promise<SpecialClosedDate[]> {
 
   if (error || !data) return [];
   return data as SpecialClosedDate[];
+}
+
+export async function getActiveBarbers(): Promise<Barber[]> {
+  const supabase = await createClient();
+  if (!supabase) {
+    return getDevBarbers().filter(
+      (b) => b.is_active && b.title !== "__DELETED__"
+    );
+  }
+
+  const { data, error } = await supabase
+    .from("barbers")
+    .select("*")
+    .eq("is_active", true)
+    .neq("title", "__DELETED__")
+    .order("created_at", { ascending: true });
+
+  if (error || !data) return [];
+  return data as Barber[];
 }

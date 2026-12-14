@@ -84,7 +84,7 @@ export function GalleryManager({
 
       const res = await addGalleryImageAction({
         storage_path: uploadJson.storage_path,
-        alt_text: altText || "Berber galeri fotoğrafı",
+        alt_text: altText || "Güzellik salonu galeri fotoğrafı",
         caption,
         category,
         sort_order: Number(sortOrder) || 0,

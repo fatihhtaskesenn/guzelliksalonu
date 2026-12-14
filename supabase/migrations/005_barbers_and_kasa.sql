@@ -19,7 +19,7 @@ create table if not exists public.kasa_entries (
   entry_date date not null default current_date,
   barber_id uuid references public.barbers(id) on delete set null,
   appointment_id uuid references public.appointments(id) on delete set null,
-  created_by text not null default 'Mustafa Kemal',
+  created_by text not null default 'Yönetici',
   created_at timestamptz not null default now()
 );
 

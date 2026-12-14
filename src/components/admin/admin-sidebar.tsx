@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   CalendarDays,
-  Scissors,
+  Sparkles,
   Image as ImageIcon,
   FileText,
   Mail,
@@ -33,11 +33,11 @@ import type { ManagerMode } from "@/lib/auth/admin";
 const MANAGER_MAIN_NAV = [
   { href: "/admin/randevular", label: "Randevular", icon: CalendarDays },
   { href: "/admin/kasa", label: "Geçmiş & Kasa", icon: Wallet },
-  { href: "/admin/berberler", label: "Berberler", icon: Users },
+  { href: "/admin/berberler", label: "Uzmanlar", icon: Users },
 ];
 
 const SITE_SUB_NAV = [
-  { href: "/admin/hizmetler", label: "Hizmetler", icon: Scissors },
+  { href: "/admin/hizmetler", label: "Hizmetler", icon: Sparkles },
   { href: "/admin/galeri", label: "Galeri", icon: ImageIcon },
   { href: "/admin/site-icerikleri", label: "Siteyi Özelleştir", icon: FileText },
   { href: "/admin/mesajlar", label: "Mesajlar", icon: Mail },
@@ -56,7 +56,7 @@ const BARBER_NAV = [
 
 export function AdminSidebar({
   panelRole = "manager",
-  displayName = "Yönetici Berber",
+  displayName = "Yönetici",
   canSwitchMode = false,
   managerMode = "management",
 }: {
@@ -133,14 +133,9 @@ export function AdminSidebar({
             href="/"
             aria-label="Müşteri Sitesine Git"
             title="Müşteri Sitesine Git"
-            className="flex items-center shrink-0"
+            className="flex items-center shrink-0 font-display text-sm sm:text-base font-bold text-ink tracking-tight"
           >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/media/mustafakemallogo.png"
-              alt="Mustafa Kemal Hair Studio"
-              className="h-8 sm:h-9 w-auto object-contain drop-shadow-[0_1px_3px_rgba(20,22,27,0.22)]"
-            />
+            Salon Panel
           </Link>
           <span
             className={cn(
@@ -151,7 +146,7 @@ export function AdminSidebar({
             )}
           >
             {panelRole === "manager"
-              ? "Yönetici Berber"
+              ? "Yönetici"
               : panelRole === "kasa"
                 ? "Günlük Kasa"
                 : displayName}
@@ -265,7 +260,7 @@ export function AdminSidebar({
                 )}
               >
                 <User className="h-3 w-3 shrink-0" />
-                <span>Berber</span>
+                <span>Personel</span>
               </button>
             </div>
           )}

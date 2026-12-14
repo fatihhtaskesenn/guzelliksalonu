@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import {
   MapPin,
   Phone,
   Clock,
   ExternalLink,
+  Heart,
+  ArrowRight,
 } from "lucide-react";
 import {
   InstagramIcon,
@@ -13,6 +16,7 @@ import {
 import { getBusinessSettings } from "@/lib/data/public";
 import { Card, CardContent } from "@/components/ui/card";
 import { ContactForm } from "@/components/public/contact-form";
+import { FloralFrame } from "@/components/public/floral-frame";
 import { DAY_LABELS_TR, DAY_ORDER } from "@/lib/utils/format";
 
 export const metadata: Metadata = {
@@ -36,6 +40,25 @@ export default async function ContactPage() {
           Sorularınız, özel talepleriniz veya yol tarifi için bizimle doğrudan
           iletişime geçebilirsiniz.
         </p>
+        <div className="pt-2 md:hidden">
+          <Link
+            href="/hakkimizda"
+            className="inline-flex w-full items-center justify-between gap-3 rounded-2xl border border-brand/25 bg-white/85 px-4 py-3.5 text-left shadow-[0_8px_22px_rgba(184,74,106,0.1)] backdrop-blur-sm transition-all active:scale-[0.98] hover:border-brand/45"
+          >
+            <div className="flex items-center gap-3">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand/12 text-brand">
+                <Heart className="h-4.5 w-4.5" />
+              </span>
+              <div>
+                <p className="text-sm font-bold text-ink">Biz Kimiz?</p>
+                <p className="text-[11px] text-ink-muted">
+                  Kurucu hikayemiz ve salonumuz hakkında
+                </p>
+              </div>
+            </div>
+            <ArrowRight className="h-4 w-4 text-brand shrink-0" />
+          </Link>
+        </div>
       </div>
 
       <div className="grid gap-8 lg:grid-cols-12">
@@ -181,50 +204,46 @@ export default async function ContactPage() {
         </div>
       </div>
 
-      <Card className="overflow-hidden">
-        <CardContent className="p-0">
-          <div className="flex items-center justify-between border-b border-border-subtle px-6 py-4">
-            <div className="flex items-center gap-2">
-              <MapPin className="h-5 w-5 text-accent" />
-              <h2 className="font-display text-xl font-semibold text-ink">
-                Dükkan Konumu — {settings.business_name}
-              </h2>
-            </div>
-            {settings.maps_url && (
-              <a
-                href={settings.maps_url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-accent hover:underline"
-              >
-                Yol Tarifi Al
-                <ExternalLink className="h-3.5 w-3.5" />
-              </a>
-            )}
+      <div className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-1">
+          <div className="flex items-center gap-2">
+            <MapPin className="h-5 w-5 text-brand" />
+            <h2 className="font-display text-2xl font-bold text-ink">
+              Salon Konumu — {settings.address || "Gaziantep Merkez"}
+            </h2>
           </div>
+          {settings.maps_url && (
+            <a
+              href={settings.maps_url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand hover:underline"
+            >
+              Yol Tarifi Al
+              <ExternalLink className="h-4 w-4" />
+            </a>
+          )}
+        </div>
+
+        <FloralFrame>
           <div className="aspect-[16/9] sm:aspect-[21/9] w-full bg-muted flex items-center justify-center">
-            {settings.maps_url ? (
-              <iframe
-                src={
-                  settings.maps_url.includes("output=embed") ||
-                  settings.maps_url.includes("/maps/embed")
-                    ? settings.maps_url
-                    : "https://maps.google.com/maps?q=37.0788943,37.3246573&z=17&iwloc=near&output=embed"
-                }
-                title={`${settings.business_name} Konumu`}
-                loading="lazy"
-                referrerPolicy="no-referrer-when-downgrade"
-                className="h-full w-full border-0"
-                allowFullScreen
-              />
-            ) : (
-              <p className="text-sm text-ink-muted">
-                Harita konumu henüz eklenmedi.
-              </p>
-            )}
+            <iframe
+              src={
+                settings.maps_url &&
+                (settings.maps_url.includes("output=embed") ||
+                  settings.maps_url.includes("/maps/embed"))
+                  ? settings.maps_url
+                  : "https://maps.google.com/maps?q=Gaziantep%20Merkez&z=13&iwloc=near&output=embed"
+              }
+              title={`${settings.business_name} Konumu`}
+              loading="lazy"
+              referrerPolicy="no-referrer-when-downgrade"
+              className="block h-full w-full border-0"
+              allowFullScreen
+            />
           </div>
-        </CardContent>
-      </Card>
+        </FloralFrame>
+      </div>
     </div>
   );
 }

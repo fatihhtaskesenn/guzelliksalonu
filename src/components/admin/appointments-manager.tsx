@@ -249,7 +249,7 @@ export function AppointmentsManager({
               </span>
             ) : (
               <span className="text-[11px] font-medium text-ink-muted">
-                Berber atanmadı
+                Personel atanmadı
               </span>
             )}
             <AppointmentStatusBadge status={appt.status} />
@@ -442,7 +442,7 @@ export function AppointmentsManager({
             Randevu Kayıtları
           </h1>
           <p className="text-xs sm:text-sm text-ink-secondary">
-            Hangi berberin hangi saatte hangi müşteriyi aldığı ve tüm geçmiş
+            Hangi personelin hangi saatte hangi müşteriyi aldığı ve tüm geçmiş
             kayıtlar.
           </p>
         </div>
@@ -632,7 +632,7 @@ export function AppointmentsManager({
           <div className="relative">
             <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
             <Input
-              placeholder="Müşteri adı, telefon, berber veya hizmet ara..."
+              placeholder="Müşteri adı, telefon, personel veya hizmet ara..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="pl-10"

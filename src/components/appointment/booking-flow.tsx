@@ -8,7 +8,7 @@ import {
   Check,
   CheckCircle2,
   Clock,
-  Scissors,
+  Sparkles,
   User,
   Phone,
   AlertCircle,
@@ -20,6 +20,7 @@ import {
   RotateCcw,
 } from "lucide-react";
 import type {
+  Barber,
   BusinessSettings,
   Service,
   SpecialClosedDate,
@@ -53,6 +54,7 @@ import { cn } from "@/lib/utils/cn";
 
 interface BookingFlowProps {
   services: Service[];
+  barbers: Barber[];
   settings: BusinessSettings;
   closedDates: SpecialClosedDate[];
   initialServiceId?: string;
@@ -63,6 +65,7 @@ interface BookingFlowProps {
 
 export function BookingFlow({
   services,
+  barbers,
   settings,
   closedDates,
   initialServiceId,
@@ -90,20 +93,25 @@ export function BookingFlow({
   const defaultService =
     services.find((s) => s.id === initialServiceId)?.id ?? services[0]?.id ?? "";
 
-  const [selectedServiceId, setSelectedServiceId] = useState<string>("");
+  const [selectedServiceId, setSelectedServiceId] = useState<string>(
+    initialServiceId && services.some((s) => s.id === initialServiceId)
+      ? initialServiceId
+      : ""
+  );
+  const [selectedBarberId, setSelectedBarberId] = useState<string>("");
   const [selectedDate, setSelectedDate] = useState<string>("");
   const [selectedTime, setSelectedTime] = useState<string>("");
 
   const [timeline, setTimeline] = useState<SlotTimelineItem[]>(initialTimeline);
   const [loadedKey, setLoadedKey] = useState<string>(
-    `${defaultService}:${initialDate}`
+    `${defaultService}::${initialDate}`
   );
   const [closedReason, setClosedReason] = useState<string | null>(
     initialClosedReason
   );
 
   const activeServiceForSlots = selectedServiceId || defaultService;
-  const currentKey = `${activeServiceForSlots}:${selectedDate}`;
+  const currentKey = `${activeServiceForSlots}:${selectedBarberId}:${selectedDate}`;
   const slotsLoading = Boolean(
     selectedDate && activeServiceForSlots && loadedKey !== currentKey
   );
@@ -116,15 +124,19 @@ export function BookingFlow({
     end_time: string;
     status: string;
     serviceName: string;
+    barberName: string | null;
     price: number;
   } | null>(null);
 
+  const staffSectionRef = useRef<HTMLDivElement>(null);
   const dateSectionRef = useRef<HTMLDivElement>(null);
   const timeSectionRef = useRef<HTMLDivElement>(null);
   const contactSectionRef = useRef<HTMLDivElement>(null);
 
   const selectedService =
     services.find((s) => s.id === selectedServiceId) ?? null;
+  const selectedBarber =
+    barbers.find((b) => b.id === selectedBarberId) ?? null;
   const selectedSlotItem =
     timeline.find((t) => t.time === selectedTime) ?? null;
 
@@ -138,6 +150,7 @@ export function BookingFlow({
     resolver: zodResolver(appointmentSchema),
     defaultValues: {
       service_id: defaultService,
+      barber_id: "",
       appointment_date: initialDate,
       start_time: "",
       customer_name: "",
@@ -154,9 +167,20 @@ export function BookingFlow({
 
   const handleServiceSelect = (serviceId: string) => {
     setSelectedServiceId(serviceId);
+    setSelectedBarberId("");
     setSelectedDate("");
     setSelectedTime("");
     setValue("service_id", serviceId, { shouldValidate: true });
+    setValue("barber_id", "");
+    setValue("start_time", "");
+    scrollToRef(barbers.length > 0 ? staffSectionRef : dateSectionRef);
+  };
+
+  const handleBarberSelect = (barberId: string) => {
+    setSelectedBarberId(barberId);
+    setSelectedDate("");
+    setSelectedTime("");
+    setValue("barber_id", barberId);
     setValue("start_time", "");
     scrollToRef(dateSectionRef);
   };
@@ -177,11 +201,13 @@ export function BookingFlow({
 
   const handleResetAll = () => {
     setSelectedServiceId("");
+    setSelectedBarberId("");
     setSelectedDate("");
     setSelectedTime("");
     setServerError(null);
     reset({
       service_id: defaultService,
+      barber_id: "",
       appointment_date: initialDate,
       start_time: "",
       customer_name: "",
@@ -193,14 +219,15 @@ export function BookingFlow({
 
   useEffect(() => {
     if (!selectedDate || !activeServiceForSlots) return;
-    if (loadedKey === `${activeServiceForSlots}:${selectedDate}`) return;
+    if (loadedKey === `${activeServiceForSlots}:${selectedBarberId}:${selectedDate}`) return;
 
     let cancelled = false;
-    const key = `${activeServiceForSlots}:${selectedDate}`;
+    const key = `${activeServiceForSlots}:${selectedBarberId}:${selectedDate}`;
 
     getAvailableSlotsAction({
       serviceId: activeServiceForSlots,
       dateStr: selectedDate,
+      barberId: selectedBarberId || null,
     })
       .then((res) => {
         if (cancelled) return;
@@ -218,7 +245,7 @@ export function BookingFlow({
     return () => {
       cancelled = true;
     };
-  }, [activeServiceForSlots, selectedDate, loadedKey]);
+  }, [activeServiceForSlots, selectedBarberId, selectedDate, loadedKey]);
 
   const calendarDays = useMemo(() => {
     const items: Array<{
@@ -297,6 +324,7 @@ export function BookingFlow({
       const refreshed = await getAvailableSlotsAction({
         serviceId: activeServiceForSlots,
         dateStr: selectedDate,
+        barberId: selectedBarberId || null,
       });
       setTimeline(refreshed.timeline);
       setClosedReason(refreshed.closedReason);
@@ -306,6 +334,7 @@ export function BookingFlow({
     setConfirmedBooking({
       ...res.data,
       serviceName: selectedService?.name ?? "Hizmet",
+      barberName: selectedBarber?.name ?? null,
       price: selectedService?.price ?? 0,
     });
     toast({
@@ -350,6 +379,14 @@ export function BookingFlow({
                 {confirmedBooking.serviceName}
               </span>
             </div>
+            {confirmedBooking.barberName && (
+              <div className="flex justify-between gap-2">
+                <span className="text-ink-muted">Uzman</span>
+                <span className="font-semibold text-ink text-right">
+                  {confirmedBooking.barberName}
+                </span>
+              </div>
+            )}
             <div className="flex justify-between gap-2">
               <span className="text-ink-muted">Tarih</span>
               <span className="font-semibold text-ink text-right">
@@ -387,9 +424,9 @@ export function BookingFlow({
     >
       {/* 1. Hizmetlerimiz (Acilista ilk bu cikar) */}
       <Card className="overflow-hidden border-border-strong shadow-xs">
-        <div className="flex items-center justify-between bg-[#2F343A] px-5 py-3.5 text-white">
+        <div className="flex items-center justify-between bg-gradient-to-r from-brand to-brand-hover px-5 py-3.5 text-white">
           <div className="flex items-center gap-2">
-            <Scissors className="h-4 w-4 text-[#D9B89C]" />
+            <Sparkles className="h-4 w-4 text-white/90" />
             <h2 className="font-display text-xl sm:text-2xl font-semibold tracking-wide">
               Hizmetlerimiz
             </h2>
@@ -466,8 +503,73 @@ export function BookingFlow({
         )}
       </Card>
 
-      {/* 2. Tarih Secimi (Hizmet secilince acilir) */}
-      {selectedServiceId && (
+      {/* 2. Uzman / Isim Secimi (Hizmet secilince acilir) */}
+      {selectedServiceId && barbers.length > 0 && (
+        <div ref={staffSectionRef} className="scroll-mt-6">
+          <Card className="overflow-hidden border-t-4 border-t-brand shadow-xs">
+            <CardContent className="p-4 sm:p-6 space-y-4">
+              <div className="flex items-center gap-2.5">
+                <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-brand/12 text-brand">
+                  <User className="h-5 w-5" />
+                </span>
+                <div>
+                  <h2 className="font-display text-2xl font-semibold text-ink leading-tight">
+                    Uzman Seçimi
+                  </h2>
+                  <p className="text-xs text-ink-muted">
+                    {selectedService?.name} işlemi için sizinle ilgilenecek uzmanı seçin
+                  </p>
+                </div>
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-3">
+                {barbers.map((barber) => {
+                  const active = selectedBarberId === barber.id;
+                  const initial = barber.name.trim().charAt(0).toUpperCase();
+                  return (
+                    <button
+                      key={barber.id}
+                      type="button"
+                      onClick={() => handleBarberSelect(barber.id)}
+                      className={cn(
+                        "flex items-center gap-3 rounded-2xl border p-3.5 text-left transition-all cursor-pointer active:scale-[0.98]",
+                        active
+                          ? "border-brand bg-brand/10 shadow-sm ring-1 ring-brand/30"
+                          : "border-border-subtle bg-surface hover:border-brand/45 hover:bg-muted/40"
+                      )}
+                    >
+                      <span
+                        className={cn(
+                          "flex h-11 w-11 shrink-0 items-center justify-center rounded-full font-display text-lg font-bold transition-colors",
+                          active
+                            ? "bg-brand text-white"
+                            : "bg-brand/12 text-brand"
+                        )}
+                      >
+                        {initial}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm font-bold text-ink truncate">
+                          {barber.name}
+                        </p>
+                        <p className="text-[11px] text-ink-muted truncate">
+                          {barber.title}
+                        </p>
+                      </div>
+                      {active && (
+                        <Check className="h-4 w-4 shrink-0 text-brand" />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
+      {/* 3. Tarih Secimi (Hizmet ve uzman secilince acilir) */}
+      {selectedServiceId && (barbers.length === 0 || selectedBarberId) && (
         <div ref={dateSectionRef} className="scroll-mt-6">
           <Card className="overflow-hidden border-t-4 border-t-accent shadow-xs">
             <CardContent className="p-4 sm:p-6 space-y-5">

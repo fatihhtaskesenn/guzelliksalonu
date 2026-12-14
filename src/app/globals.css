@@ -1,31 +1,31 @@
 @import "tailwindcss";
 
 :root {
-  --bg-canvas: #1c070d;
-  --bg-surface: #280c14;
-  --bg-muted: #36111b;
-  --bg-stone: #471724;
+  --bg-canvas: #fdeef4;
+  --bg-surface: #fff7fa;
+  --bg-muted: #f9dce7;
+  --bg-stone: #f3c6d7;
 
-  --text-primary: #fcf7f8;
-  --text-secondary: #dec5ca;
-  --text-muted: #ab868e;
+  --text-primary: #3b1726;
+  --text-secondary: #70394f;
+  --text-muted: #9e6279;
 
-  --border-subtle: rgba(255, 255, 255, 0.11);
-  --border-strong: rgba(255, 255, 255, 0.22);
+  --border-subtle: rgba(184, 74, 106, 0.16);
+  --border-strong: rgba(184, 74, 106, 0.3);
 
-  --brand-primary: #7d192c;
-  --brand-primary-hover: #962036;
-  --brand-accent: #d8a74a;
-  --brand-accent-soft: rgba(216, 167, 74, 0.16);
+  --brand-primary: #d15b82;
+  --brand-primary-hover: #b84269;
+  --brand-accent: #c96a88;
+  --brand-accent-soft: rgba(209, 91, 130, 0.14);
 
-  --status-success: #34d399;
-  --status-success-bg: rgba(16, 185, 129, 0.16);
-  --status-warning: #fbbf24;
-  --status-warning-bg: rgba(245, 158, 11, 0.16);
-  --status-danger: #f87171;
-  --status-danger-bg: rgba(239, 68, 68, 0.16);
-  --status-info: #60a5fa;
-  --status-info-bg: rgba(59, 130, 246, 0.16);
+  --status-success: #15803d;
+  --status-success-bg: rgba(21, 128, 61, 0.12);
+  --status-warning: #b45309;
+  --status-warning-bg: rgba(180, 83, 9, 0.12);
+  --status-danger: #be123c;
+  --status-danger-bg: rgba(190, 18, 60, 0.12);
+  --status-info: #1d4ed8;
+  --status-info-bg: rgba(29, 78, 216, 0.12);
 
   --radius-sm: 0.5rem;
   --radius-md: 0.75rem;
@@ -63,9 +63,12 @@ body {
   max-width: 100%;
   background-color: var(--bg-canvas);
   background-image:
-    radial-gradient(circle at 50% 22%, rgba(88, 16, 28, 0.55), transparent 58%),
-    radial-gradient(circle at 82% 28%, rgba(216, 167, 74, 0.08), transparent 45%),
-    linear-gradient(160deg, #170408 0%, #2d0911 45%, #160408 100%);
+    radial-gradient(circle at 50% 15%, rgba(247, 198, 217, 0.45), transparent 60%),
+    radial-gradient(circle at 82% 28%, rgba(235, 168, 194, 0.25), transparent 48%),
+    linear-gradient(160deg, #fff5f9 0%, #fde8f0 48%, #fadce7 100%);
+  background-attachment: fixed;
+  background-repeat: no-repeat;
+  background-size: cover;
   color: var(--text-primary);
   font-family: var(--font-sans);
   line-height: 1.6;
@@ -98,6 +101,40 @@ h3,
 }
 
 .animate-filmstrip:hover {
+  animation-play-state: paused;
+}
+
+@keyframes phone-feed-scroll {
+  0% {
+    transform: translateY(-50%);
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+
+.animate-phone-feed {
+  animation: phone-feed-scroll 82s linear infinite;
+}
+
+.animate-phone-feed:hover {
+  animation-play-state: paused;
+}
+
+@keyframes before-after-scroll {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-before-after {
+  animation: before-after-scroll 85s linear infinite;
+}
+
+.animate-before-after:hover {
   animation-play-state: paused;
 }
 
@@ -188,8 +225,8 @@ h3,
   --border-subtle: #e0e3eb;
   --border-strong: #c7ccd8;
 
-  --brand-primary: #7d192c;
-  --brand-primary-hover: #962036;
+  --brand-primary: #d15b82;
+  --brand-primary-hover: #b84269;
   --brand-accent: #b4781e;
   --brand-accent-soft: rgba(180, 120, 30, 0.12);
 

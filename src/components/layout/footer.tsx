@@ -14,8 +14,7 @@ interface FooterProps {
 }
 
 export function PublicFooter({ settings }: FooterProps) {
-  const logoUrl =
-    getStoragePublicUrl(settings.logo_path) ?? "/media/mustafakemallogo.png";
+  const logoUrl = getStoragePublicUrl(settings.logo_path);
 
   return (
     <footer className="mt-auto border-t border-border-subtle bg-muted/60">
