@@ -44,6 +44,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { StaffRevenueDonut } from "@/components/admin/staff-revenue-donut";
 import { useToast } from "@/components/ui/toast";
 import { cn } from "@/lib/utils/cn";
 import { useManagerMode } from "./admin-theme";
@@ -1576,6 +1577,16 @@ export function KasaManager({
             </p>
           ) : (
             <>
+              {/* Circular / Donut Chart for Staff Revenue */}
+              <StaffRevenueDonut
+                data={barberBreakdown.map((row) => ({
+                  id: row.id,
+                  name: row.name,
+                  revenue: row.revenue,
+                  count: row.count,
+                }))}
+              />
+
               {/* Mobile Card Layout (No Horizontal Scrollbar) */}
               <div className="grid gap-2.5 md:hidden">
                 {barberBreakdown.map((row) => (

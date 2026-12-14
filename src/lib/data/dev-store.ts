@@ -2,7 +2,12 @@ import fs from "fs";
 import os from "os";
 import path from "path";
 import { FALLBACK_GALLERY, FALLBACK_SERVICES } from "@/lib/data/defaults";
-import { minutesToTime, timeToMinutes } from "@/lib/utils/format";
+import {
+  addDaysToDateString,
+  getTodayInTimezone,
+  minutesToTime,
+  timeToMinutes,
+} from "@/lib/utils/format";
 import type {
   Appointment,
   AppointmentStatus,
@@ -24,20 +29,215 @@ const GALLERY_FILE = path.join(STORE_DIR, "gallery.json");
 const BARBERS_FILE = path.join(STORE_DIR, "barbers.json");
 const KASA_FILE = path.join(STORE_DIR, "kasa.json");
 
+function buildSimulatedAppointments(): Appointment[] {
+  const { dateStr: today } = getTodayInTimezone("Europe/Istanbul");
+  const d = (offset: number) => addDaysToDateString(today, offset);
+  const now = new Date().toISOString();
+
+  const staff = [
+    { id: "barber-elif", name: "Elif Yılmaz" },
+    { id: "barber-zeynep", name: "Zeynep Kaya" },
+    { id: "barber-selin", name: "Selin Demir" },
+    { id: "barber-merve", name: "Merve Aydın" },
+  ];
+
+  const rows: Array<{
+    offset: number;
+    time: string;
+    svcIdx: number;
+    staffIdx: number;
+    customer: string;
+    phone: string;
+    status: AppointmentStatus;
+    pay: PaymentMethod | null;
+    note?: string;
+  }> = [
+    // Today (packed realistic schedule)
+    { offset: 0, time: "09:30", svcIdx: 3, staffIdx: 0, customer: "Ayşe Aksoy", phone: "05324112233", status: "completed", pay: "card" },
+    { offset: 0, time: "10:00", svcIdx: 0, staffIdx: 1, customer: "Ece Korkmaz", phone: "05337788990", status: "completed", pay: "cash" },
+    { offset: 0, time: "11:00", svcIdx: 2, staffIdx: 2, customer: "Buse Çelik", phone: "05423345566", status: "completed", pay: "card" },
+    { offset: 0, time: "12:00", svcIdx: 4, staffIdx: 3, customer: "Nazlı Şahin", phone: "05556677889", status: "completed", pay: "cash" },
+    { offset: 0, time: "13:30", svcIdx: 1, staffIdx: 0, customer: "Melis Arslan", phone: "05442233445", status: "completed", pay: "transfer" },
+    { offset: 0, time: "15:00", svcIdx: 5, staffIdx: 2, customer: "Gamze Polat", phone: "05361122334", status: "confirmed", pay: null, note: "Doğal gül kurusu tonu" },
+    { offset: 0, time: "16:30", svcIdx: 7, staffIdx: 1, customer: "Derya Yıldız", phone: "05378899001", status: "confirmed", pay: null },
+    { offset: 0, time: "18:00", svcIdx: 6, staffIdx: 3, customer: "İrem Koç", phone: "05359988776", status: "pending", pay: null, note: "Akşam daveti için makyaj" },
+    { offset: 0, time: "19:00", svcIdx: 3, staffIdx: 0, customer: "Zehra Kaya", phone: "05326549871", status: "pending", pay: null },
+    // Upcoming days
+    { offset: 1, time: "10:30", svcIdx: 1, staffIdx: 0, customer: "Sinem Yalçın", phone: "05339876543", status: "confirmed", pay: null },
+    { offset: 1, time: "13:00", svcIdx: 2, staffIdx: 2, customer: "Cansu Doğan", phone: "05427654321", status: "pending", pay: null },
+    { offset: 1, time: "15:30", svcIdx: 6, staffIdx: 3, customer: "Betül Erdoğan", phone: "05381234567", status: "confirmed", pay: null },
+    { offset: 2, time: "11:00", svcIdx: 3, staffIdx: 1, customer: "Hande Demirci", phone: "05392345678", status: "confirmed", pay: null },
+    { offset: 2, time: "14:30", svcIdx: 5, staffIdx: 2, customer: "Pınar Özer", phone: "05313456789", status: "pending", pay: null },
+    // Past 18 days (long-running history)
+    { offset: -1, time: "10:00", svcIdx: 3, staffIdx: 0, customer: "Sude Kurt", phone: "05383344556", status: "completed", pay: "card" },
+    { offset: -1, time: "12:30", svcIdx: 2, staffIdx: 2, customer: "Ceren Öztürk", phone: "05394455667", status: "completed", pay: "cash" },
+    { offset: -1, time: "15:00", svcIdx: 0, staffIdx: 1, customer: "Deniz Acar", phone: "05364567890", status: "completed", pay: "card" },
+    { offset: -1, time: "17:00", svcIdx: 6, staffIdx: 3, customer: "Tuğçe Aydınlı", phone: "05315566778", status: "completed", pay: "transfer" },
+    { offset: -2, time: "11:00", svcIdx: 1, staffIdx: 0, customer: "Yasemin Kılıç", phone: "05346677889", status: "completed", pay: "cash" },
+    { offset: -2, time: "14:00", svcIdx: 5, staffIdx: 2, customer: "Nehir Yüksel", phone: "05355678901", status: "completed", pay: "card" },
+    { offset: -2, time: "16:30", svcIdx: 4, staffIdx: 3, customer: "Aslıhan Tunç", phone: "05376789012", status: "completed", pay: "cash" },
+    { offset: -3, time: "10:30", svcIdx: 7, staffIdx: 1, customer: "Burcu Karataş", phone: "05417890123", status: "completed", pay: "card" },
+    { offset: -3, time: "13:30", svcIdx: 3, staffIdx: 0, customer: "Gizem Taş", phone: "05428901234", status: "completed", pay: "debt", note: "Haftaya ödenecek" },
+    { offset: -4, time: "11:30", svcIdx: 2, staffIdx: 2, customer: "İlayda Vural", phone: "05439012345", status: "completed", pay: "card" },
+    { offset: -4, time: "15:00", svcIdx: 6, staffIdx: 3, customer: "Kübra Şimşek", phone: "05440123456", status: "completed", pay: "transfer" },
+    { offset: -5, time: "12:00", svcIdx: 1, staffIdx: 1, customer: "Lale Çetin", phone: "05451234567", status: "completed", pay: "cash" },
+    { offset: -6, time: "10:00", svcIdx: 5, staffIdx: 0, customer: "Mine Tekin", phone: "05462345678", status: "completed", pay: "card" },
+    { offset: -6, time: "14:00", svcIdx: 0, staffIdx: 1, customer: "Nisa Bulut", phone: "05321119988", status: "completed", pay: "cash" },
+    { offset: -8, time: "13:00", svcIdx: 3, staffIdx: 0, customer: "Özge Kalkan", phone: "05332228877", status: "completed", pay: "card" },
+    { offset: -9, time: "16:00", svcIdx: 2, staffIdx: 2, customer: "Pelin Güler", phone: "05343337766", status: "completed", pay: "transfer" },
+    { offset: -11, time: "11:00", svcIdx: 6, staffIdx: 3, customer: "Rüya Aslan", phone: "05354446655", status: "completed", pay: "card" },
+    { offset: -13, time: "14:30", svcIdx: 1, staffIdx: 1, customer: "Simge Bozkurt", phone: "05365555544", status: "completed", pay: "cash" },
+    { offset: -15, time: "12:00", svcIdx: 3, staffIdx: 0, customer: "Şeyma Yalın", phone: "05376664433", status: "completed", pay: "card" },
+    { offset: -17, time: "15:30", svcIdx: 5, staffIdx: 2, customer: "Yağmur Demir", phone: "05387773322", status: "completed", pay: "debt" },
+  ];
+
+  return rows.map((r, idx) => {
+    const svc = FALLBACK_SERVICES[r.svcIdx] ?? FALLBACK_SERVICES[0];
+    const st = staff[r.staffIdx] ?? staff[0];
+    const startMin = timeToMinutes(r.time);
+    const endTime = minutesToTime(startMin + svc.duration_minutes);
+    return {
+      id: `sim-appt-${String(idx + 1).padStart(2, "0")}`,
+      service_id: svc.id,
+      barber_id: st.id,
+      barber_name: st.name,
+      payment_method: r.pay,
+      final_price: r.status === "completed" ? svc.price : null,
+      customer_name: r.customer,
+      customer_phone: r.phone,
+      appointment_date: d(r.offset),
+      start_time: `${r.time}:00`,
+      end_time: `${endTime}:00`,
+      status: r.status,
+      customer_note: r.note ?? "",
+      admin_note: "",
+      created_at: now,
+      updated_at: now,
+      service: {
+        id: svc.id,
+        name: svc.name,
+        price: svc.price,
+        duration_minutes: svc.duration_minutes,
+      },
+    };
+  });
+}
+
+function buildSimulatedKasaEntries(): KasaEntry[] {
+  const { dateStr: today } = getTodayInTimezone("Europe/Istanbul");
+  const d = (offset: number) => addDaysToDateString(today, offset);
+  const now = new Date().toISOString();
+
+  return [
+    {
+      id: "sim-kasa-01",
+      type: "income",
+      amount: 1450,
+      payment_method: "card",
+      description: "Hyaluronik Nemlendirici Serum Satışı — Ayşe Aksoy",
+      entry_date: d(0),
+      barber_id: "barber-elif",
+      barber_name: "Elif Yılmaz",
+      appointment_id: null,
+      created_by: "Yönetici",
+      created_at: now,
+    },
+    {
+      id: "sim-kasa-02",
+      type: "income",
+      amount: 680,
+      payment_method: "cash",
+      description: "Kütikül Bakım Yağı & El Kremi Seti — Buse Çelik",
+      entry_date: d(0),
+      barber_id: "barber-selin",
+      barber_name: "Selin Demir",
+      appointment_id: null,
+      created_by: "Kasa Paneli",
+      created_at: now,
+    },
+    {
+      id: "sim-kasa-03",
+      type: "income",
+      amount: 920,
+      payment_method: "card",
+      description: "SPF 50+ Güneş Koruyucu Krem Satışı — Ece Korkmaz",
+      entry_date: d(-1),
+      barber_id: "barber-zeynep",
+      barber_name: "Zeynep Kaya",
+      appointment_id: null,
+      created_by: "Yönetici",
+      created_at: now,
+    },
+    {
+      id: "sim-kasa-04",
+      type: "expense",
+      amount: 4800,
+      payment_method: "transfer",
+      description: "Cilt Bakım Serumları & Maske Stok Tedariki",
+      entry_date: d(-2),
+      barber_id: null,
+      barber_name: null,
+      appointment_id: null,
+      created_by: "Yönetici",
+      created_at: now,
+    },
+    {
+      id: "sim-kasa-05",
+      type: "income",
+      amount: 1150,
+      payment_method: "transfer",
+      description: "Profesyonel Makyaj Sabitleyici & Dudak Balmı — Tuğçe Aydınlı",
+      entry_date: d(-3),
+      barber_id: "barber-merve",
+      barber_name: "Merve Aydın",
+      appointment_id: null,
+      created_by: "Kasa Paneli",
+      created_at: now,
+    },
+    {
+      id: "sim-kasa-06",
+      type: "expense",
+      amount: 1650,
+      payment_method: "cash",
+      description: "Tek Kullanımlık Havlu, Spatula & Eldiven Tedariki",
+      entry_date: d(-5),
+      barber_id: null,
+      barber_name: null,
+      appointment_id: null,
+      created_by: "Yönetici",
+      created_at: now,
+    },
+    {
+      id: "sim-kasa-07",
+      type: "expense",
+      amount: 3200,
+      payment_method: "transfer",
+      description: "Hydrafacial Başlık & Solüsyon Bakım Paketi",
+      entry_date: d(-10),
+      barber_id: null,
+      barber_name: null,
+      appointment_id: null,
+      created_by: "Yönetici",
+      created_at: now,
+    },
+  ];
+}
+
 function ensureStore(): Appointment[] {
   try {
     if (!fs.existsSync(STORE_DIR)) {
       fs.mkdirSync(STORE_DIR, { recursive: true });
     }
     if (!fs.existsSync(STORE_FILE)) {
-      fs.writeFileSync(STORE_FILE, "[]", "utf8");
-      return [];
+      const seeded = buildSimulatedAppointments();
+      fs.writeFileSync(STORE_FILE, JSON.stringify(seeded, null, 2), "utf8");
+      return seeded;
     }
     const raw = fs.readFileSync(STORE_FILE, "utf8");
     const parsed = JSON.parse(raw) as Appointment[];
     return Array.isArray(parsed) ? parsed : [];
   } catch {
-    return [];
+    return buildSimulatedAppointments();
   }
 }
 
@@ -522,14 +722,15 @@ function ensureKasaStore(): KasaEntry[] {
       fs.mkdirSync(STORE_DIR, { recursive: true });
     }
     if (!fs.existsSync(KASA_FILE)) {
-      fs.writeFileSync(KASA_FILE, "[]", "utf8");
-      return [];
+      const seeded = buildSimulatedKasaEntries();
+      fs.writeFileSync(KASA_FILE, JSON.stringify(seeded, null, 2), "utf8");
+      return seeded;
     }
     const raw = fs.readFileSync(KASA_FILE, "utf8");
     const parsed = JSON.parse(raw) as KasaEntry[];
     return Array.isArray(parsed) ? parsed : [];
   } catch {
-    return [];
+    return buildSimulatedKasaEntries();
   }
 }
 

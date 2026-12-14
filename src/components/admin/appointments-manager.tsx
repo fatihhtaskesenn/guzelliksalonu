@@ -10,6 +10,7 @@ import {
   X,
   Phone,
   Clock,
+  Sparkles,
   User,
   Scissors,
   Banknote,
@@ -255,14 +256,21 @@ export function AppointmentsManager({
             <AppointmentStatusBadge status={appt.status} />
           </div>
 
-          <div>
+          <div className="space-y-1">
             <p className="font-display text-sm font-bold text-ink truncate">
               {appt.customer_name}
             </p>
-            <p className="text-[11px] text-ink-secondary truncate">
-              {appt.service?.name ?? "Hizmet"}
-              {appt.customer_phone ? ` • ${appt.customer_phone}` : ""}
-            </p>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="inline-flex items-center gap-1 rounded-full bg-brand/12 px-2 py-0.5 text-[10.5px] font-semibold text-brand">
+                <Sparkles className="h-3 w-3 shrink-0" />
+                {appt.service?.name ?? "Hizmet"}
+              </span>
+              {appt.customer_phone && (
+                <span className="text-[11px] text-ink-secondary">
+                  {appt.customer_phone}
+                </span>
+              )}
+            </div>
           </div>
         </div>
 
