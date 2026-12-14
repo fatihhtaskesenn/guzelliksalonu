@@ -69,10 +69,12 @@ function setSignedSessionCookie(
   cookieStore: Awaited<ReturnType<typeof cookies>>,
   payload: DevCookiePayload
 ) {
+  const isProd = process.env.NODE_ENV === "production";
   cookieStore.set(DEV_ADMIN_COOKIE, encodeAdminCookie(payload), {
     httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
+    sameSite: isProd ? "none" : "lax",
+    secure: isProd,
+    partitioned: isProd,
     path: "/",
   });
 }

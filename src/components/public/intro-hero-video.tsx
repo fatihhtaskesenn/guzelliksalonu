@@ -208,12 +208,23 @@ export function IntroHeroVideo({
     video.muted = true;
     video.defaultMuted = true;
     video.volume = 0;
+    video.defaultPlaybackRate = 1.5;
+    video.playbackRate = 1.5;
 
     if (hasIntroPlayed) {
       if (video.readyState >= 1) {
         seekToLastFrame(video);
       }
       return;
+    }
+
+    if (
+      video.readyState >= 1 &&
+      Number.isFinite(video.duration) &&
+      video.duration > 1.5 &&
+      video.currentTime < 0.7
+    ) {
+      video.currentTime = 0.7;
     }
 
     video.play().catch(() => {
@@ -248,8 +259,18 @@ export function IntroHeroVideo({
   const handleLoadedMetadata = () => {
     const video = videoRef.current;
     if (!video) return;
+    video.defaultPlaybackRate = 1.5;
+    video.playbackRate = 1.5;
     if (hasIntroPlayed) {
       seekToLastFrame(video);
+      return;
+    }
+    if (
+      Number.isFinite(video.duration) &&
+      video.duration > 1.5 &&
+      video.currentTime < 0.7
+    ) {
+      video.currentTime = 0.7;
     }
   };
 
@@ -338,8 +359,11 @@ export function IntroHeroVideo({
           autoPlay={!hasIntroPlayed}
           muted
           playsInline
-          preload="metadata"
+          preload="auto"
           onLoadedMetadata={handleLoadedMetadata}
+          onPlay={(e) => {
+            e.currentTarget.playbackRate = 1.5;
+          }}
           onEnded={handleEnded}
           className="block w-full min-h-[600px] lg:min-h-[650px] xl:min-h-[690px] max-h-[86vh] object-cover object-center mix-blend-multiply select-none"
         />
